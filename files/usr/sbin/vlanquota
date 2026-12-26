@@ -44,6 +44,10 @@ firewall_ok() {
     [ "$(uci -q get 'firewall.@defaults[0].flow_offloading_hw' || echo 0)" = 0 ] &&
     [ "$(uci -q get 'firewall.@defaults[0].auto_includes' || echo 1)" = 1 ]
 }
+has_default_route() {
+  [ -n "$(ip -4 route show default dev "$1" 2>/dev/null)" ] ||
+    [ -n "$(ip -6 route show default dev "$1" 2>/dev/null)" ]
+}
 settings() {
   printf '%s %s\n' "$uplink" "$day" > "$dir/settings.new" &&
     mv -f "$dir/settings.new" "$dir/settings" && sync
@@ -97,27 +101,41 @@ case "$action" in
     # jshn initializes its JSON variables by reading them while unset.
     set +u
     . /usr/share/libubox/jshn.sh
+    names=$(uci show network | sed -n 's/^network\.\([^.=]*\)=interface$/\1/p')
+    ready=0; if firewall_ok; then ready=1; fi
     json_init; json_add_boolean ok 1; json_add_string wan "$uplink"; json_add_string day "$day"
+    json_add_boolean firewallReady "$ready"
     json_add_array networks
-    for id in $(uci show network | sed -n 's/^network\.\([^.=]*\)=interface$/\1/p'); do
+    for id in $names; do
       [ "$id" != "$uplink" ] && device "$id" >/dev/null 2>&1 || continue
       json_add_string '' "$id"
     done
     json_close_array; json_add_object devices
-    for id in $(uci show network | sed -n 's/^network\.\([^.=]*\)=interface$/\1/p'); do
+    for id in $names; do
       nic=$(device "$id" 2>/dev/null) || continue
       json_add_string "$id" "$nic"
     done
-    json_close_object; json_add_array profiles
+    json_close_object; json_add_array uplinks
+    for id in $names; do
+      nic=$(device "$id" 2>/dev/null) && has_default_route "$nic" || continue
+      json_add_string '' "$id"
+    done
+    json_close_array; json_add_array profiles
     for file in "$dir/"*.bind; do
       [ -f "$file" ] || continue
       id=${file##*/}; json_add_string '' "${id%.bind}"
     done
     json_close_array; json_dump
     ;;
-  configure)
-    [ "$#" -eq 2 ] && name_ok "$1" && day_ok "$2" && device "$1" >/dev/null || err invalid_settings
+  configure|setup)
+    [ "$#" -eq 2 ] && name_ok "$1" && day_ok "$2" || err invalid_settings
+    nic=$(device "$1") || err invalid_device
     for file in "$dir/"*.bind; do [ ! -f "$file" ] || err settings_in_use; done
+    if [ "$action" = setup ]; then
+      firewall_ok || err incompatible_firewall
+      has_default_route "$nic" || err missing_default_route
+      fw4 check >&2 || err firewall_error
+    fi
     uplink=$1; day=$2; settings || err storage_error; ok
     ;;
   schedule)

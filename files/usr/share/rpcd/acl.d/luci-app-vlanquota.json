@@ -15,7 +15,8 @@
           "add",
           "set",
           "reset",
-          "schedule"
+          "schedule",
+          "setup"
         ]
       }
     }

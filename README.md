@@ -23,13 +23,17 @@ vlanquota list
 
 Keep a copy of the backup off the router. The installer checks prerequisites and firewall syntax. It restarts rpcd and starts the service. Profiles are added separately in LuCI. A LuCI sign-in may be needed after rpcd restarts.
 
-The default uplink is the logical network `wan`. To use another name, select it before adding the first profile. For example, this sets the uplink to `internet` with renewal on day 20:
+Open **Network → Firewall → Network Quotas** to choose an Internet uplink and a renewal day. The wizard lists logical networks that have a default route on a stable device. It checks firewall4 and offloading before saving. Then choose a local network, enter the monthly limit in whole decimal MB or GB, and confirm that clients use external DNS. The app does not change DHCP or DNS settings for you.
+
+The overview lists eligible routed networks and shows usage, remaining allowance, and status together. Use **Edit** to change a limit, pause enforcement, see the next reset and last saved time, or confirm a manual reset. A limit change retains the counter. Logical networks sharing an L3 device share one profile. Pausing enforcement leaves accounting and the router-local DNS rule active.
+
+For a scripted setup with an active default route, for example `internet` and day 20:
 
 ```sh
-vlanquota configure internet 20
+vlanquota setup internet 20
 ```
 
-In **Network → Firewall → Network Quotas**, select your logical network and enter a whole number in decimal MB or GB. Multiple logical interfaces on the same L3 device share a counter and can have one profile. Changing the limit retains the counter. Disabling enforcement leaves accounting and the router-local DNS rule active. Manual reset requires confirmation.
+To update this app from an earlier installation, save a configuration backup off the router and run `sh install.sh --upgrade` from the new extracted archive. The installer backs up replaced files under `/root/vlanquota-upgrade.*` and preserves `/etc/vlanquota`. Sign back into LuCI if needed after rpcd restarts.
 
 ## Accounting and recovery
 
@@ -48,7 +52,7 @@ logread -e vlanquota
 
 ## Release checks
 
-The legacy counter import test runs with `python3 check-state.py`. On Windows, set `VLANQUOTA_TEST_SHELL` to your existing Bash executable. Shell and JavaScript syntax checks can run without a router.
+Run `python3 check-state.py` for legacy counter imports and `python3 check-setup.py` for setup validation and RPC permissions. On Windows, set `VLANQUOTA_TEST_SHELL` to your existing Bash executable. Shell and JavaScript syntax checks can run without a router.
 
 The initial deployment verified profile status, quota migration, firewall syntax, and the LuCI network list. Before a public release, validate a low-cap upload and download, established TCP cutoff, profile isolation, reload and reboot persistence, NTP renewal, and a second device using DSA. Run traffic tests on a dedicated test profile.
 

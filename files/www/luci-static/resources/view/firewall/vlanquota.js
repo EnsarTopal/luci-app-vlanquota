@@ -9,7 +9,8 @@ const request = {
 	add: rpc.declare({ object: 'vlanquota', method: 'add', params: [ 'network', 'value', 'unit' ], reject: true }),
 	set: rpc.declare({ object: 'vlanquota', method: 'set', params: [ 'network', 'value', 'unit', 'enabled' ], reject: true }),
 	reset: rpc.declare({ object: 'vlanquota', method: 'reset', params: [ 'network', 'confirmation' ], reject: true }),
-	schedule: rpc.declare({ object: 'vlanquota', method: 'schedule', params: [ 'day' ], reject: true })
+	schedule: rpc.declare({ object: 'vlanquota', method: 'schedule', params: [ 'day' ], reject: true }),
+	setup: rpc.declare({ object: 'vlanquota', method: 'setup', params: [ 'network', 'day' ], reject: true })
 };
 
 function requireSuccess(data) {
@@ -21,6 +22,10 @@ function requireSuccess(data) {
 function errorText(code) {
 	const messages = {
 		invalid_day: _('Enter a whole day from 1 to 31.'),
+		invalid_settings: _('Choose an uplink and enter a whole renewal day from 1 to 31.'),
+		settings_in_use: _('The uplink is already in use by quota profiles.'),
+		missing_default_route: _('The selected network has no default route. Check its Internet connection.'),
+		dns_required: _('Confirm that clients can use external DNS.'),
 		invalid_limit: _('Enter a positive whole number within the supported limit.'),
 		invalid_device: _('The network must use a stable routed device.'),
 		duplicate_device: _('This device already has a quota.'),
@@ -41,14 +46,14 @@ function amount(bytes) {
 	return (bytes / 1000000).toFixed(2) + ' MB';
 }
 
-function action(title, fn) {
+function action(title, fn, success = () => window.location.reload()) {
 	return E('button', {
 		'type': 'button',
 		'class': 'btn cbi-button cbi-button-action',
 		'click': ui.createHandlerFn(this, async function() {
 			try {
 				requireSuccess(await fn());
-				window.location.reload();
+				success();
 			} catch (error) {
 				ui.addNotification(null, E('p', {}, [ _('Request failed: %s').format(error.message) ]));
 			}
@@ -64,40 +69,123 @@ function limitFields(id, mb) {
 	return { amountInput, unitInput };
 }
 
-function profileView(network, state, device) {
-	const section = E('section', { class: 'cbi-section' }, [ E('h3', {}, [ network ]) ]);
-	if (device)
-		section.appendChild(E('p', {}, [ _('Device: %s').format(device) ]));
-	if (!state.ok) {
-		section.appendChild(E('p', {}, [ _('Counter unavailable: %s').format(errorText(state.error)) ]));
-		return section;
-	}
-	const limit = Number(state.mb) * 1000000;
-	const used = Number(state.used);
-	const percentage = Math.min(100, 100 * used / limit);
-	const enabled = E('input', { type: 'checkbox', checked: state.enabled === '1' ? '' : null });
+function button(title, click, style = '') {
+	return E('button', { type: 'button', class: 'btn cbi-button ' + style, click }, [ title ]);
+}
+
+function editQuota(network, state) {
+	const enabled = E('input', { type: 'checkbox' });
+	enabled.checked = state.enabled === '1';
 	const fields = limitFields('limit-' + network, Number(state.mb));
-	const states = { active: _('Active'), exhausted: _('Exhausted'), paused: _('Paused'), disabled: _('Disabled') };
 	const date = state.savedAt ? new Date(Number(state.savedAt) * 1000).toLocaleString() : _('Unavailable');
-	section.appendChild(E('p', {}, [ states[state.health] || state.health, ' · ', amount(used), ' / ', amount(limit) ]));
-	section.appendChild(E('progress', { max: 100, value: percentage, 'aria-label': _('Usage'), style: 'width:100%' }, [ percentage.toFixed(1) + '%' ]));
-	section.appendChild(E('p', {}, [ percentage.toFixed(1) + '% · ', _('Remaining: %s').format(state.enabled === '1' ? amount(Math.max(0, limit - used)) : _('Unlimited')) ]));
-	section.appendChild(E('p', {}, [ _('Period: %s').format(state.period), ' · ', _('Next reset (router time): %s').format(state.next) ]));
-	section.appendChild(E('p', {}, [ _('Last saved: %s').format(date), state.ntp ? '' : ' · ' + _('Waiting for verified time') ]));
-	section.appendChild(E('p', {}, [ E('label', { for: 'limit-' + network }, [ _('Monthly limit') ]), ' ', fields.amountInput, ' ', fields.unitInput ]));
-	section.appendChild(E('p', {}, [ E('label', {}, [ enabled, ' ', _('Enforce quota') ]) ]));
-	section.appendChild(E('p', {}, [
-		action(_('Save & Apply'), () => request.set(network, fields.amountInput.value, fields.unitInput.value, enabled.checked ? '1' : '0')),
-		' ',
-		E('button', { type: 'button', class: 'btn cbi-button cbi-button-remove', click: () => {
-			ui.showModal(_('Reset quota counter'), [
-				E('p', {}, [ _('Reset the current usage for %s?').format(network) ]),
-				E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, [ _('Cancel') ]),
-				' ', action(_('Reset counter'), () => request.reset(network, 'confirm'))
-			]);
-		} }, [ _('Reset counter') ])
-	]));
+	ui.showModal(_('Quota for %s').format(network), [
+		E('p', {}, [ _('Period: %s').format(state.period) ]),
+		E('p', {}, [ _('Next reset (router time): %s').format(state.next) ]),
+		E('p', {}, [ _('Last saved: %s').format(date) ]),
+		state.ntp ? '' : E('p', {}, [ _('Waiting for verified time') ]),
+		E('p', {}, [ E('label', { for: 'limit-' + network }, [ _('Monthly limit') ]), ' ', fields.amountInput, ' ', fields.unitInput ]),
+		E('p', {}, [ E('label', {}, [ enabled, ' ', _('Enforce quota') ]) ]),
+		E('div', { class: 'right' }, [
+			button(_('Cancel'), () => ui.hideModal()), ' ',
+			button(_('Reset counter'), () => {
+				ui.showModal(_('Reset quota counter'), [
+					E('p', {}, [ _('Reset the current usage for %s?').format(network) ]),
+					button(_('Cancel'), () => editQuota(network, state)),
+					' ', action(_('Reset counter'), () => request.reset(network, 'confirm'))
+				]);
+			}, 'cbi-button-remove'), ' ',
+			action(_('Save & Apply'), () => request.set(network, fields.amountInput.value, fields.unitInput.value, enabled.checked ? '1' : '0'))
+		])
+	]);
+}
+
+function selectNetwork(id, names, devices, selected) {
+	return E('select', { id, style: 'max-width:100%' }, names.map(name =>
+		E('option', { value: name, selected: name === selected ? '' : null },
+			[ devices[name] ? '%s (%s)'.format(name, devices[name]) : name ])));
+}
+
+function addFields(config, names) {
+	const network = selectNetwork('quota-network', names, config.devices);
+	const fields = limitFields('new-quota-limit');
+	const dns = E('input', { type: 'checkbox' });
+	return [
+		E('p', {}, [ E('label', { for: 'quota-network' }, [ _('Network') ]), ' ', network ]),
+		E('p', {}, [ E('label', { for: 'new-quota-limit' }, [ _('Monthly limit') ]), ' ', fields.amountInput, ' ', fields.unitInput ]),
+		E('p', {}, [ _('Set external DNS on clients or through DHCP. This quota blocks the router’s DNS proxy for this network.') ]),
+		E('p', {}, [ E('label', {}, [ dns, ' ', _('Clients on this network use external DNS.') ]) ]),
+		action(_('Add quota'), () => {
+			if (!dns.checked)
+				throw new Error(errorText('dns_required'));
+			return request.add(network.value, fields.amountInput.value, fields.unitInput.value);
+		})
+	];
+}
+
+function setupView(config, day) {
+	const section = E('section', { class: 'cbi-section' }, [ E('h3', {}, [ _('Set up quotas') ]) ]);
+	const uplinks = config.uplinks || [];
+	if (!config.firewallReady)
+		section.appendChild(E('p', {}, [ errorText('incompatible_firewall') ]));
+	if (!uplinks.length)
+		section.appendChild(E('p', {}, [ _('No supported network with a default route is available.') ]));
+	if (!config.firewallReady || !uplinks.length)
+		return section;
+	const uplink = selectNetwork('quota-uplink', uplinks, config.devices, config.wan);
+	section.append(
+		E('p', {}, [ E('label', { for: 'quota-uplink' }, [ _('Internet uplink') ]), ' ', uplink ]),
+		E('p', {}, [ E('label', { for: 'quota-renewal-day' }, [ _('Monthly renewal day') ]), ' ', day ]),
+		action(_('Save uplink and continue'), () => request.setup(uplink.value, day.value), () => {
+			const networks = Object.keys(config.devices).filter(name =>
+				config.devices[name] !== config.devices[uplink.value] && !uplinks.includes(name));
+			section.replaceChildren(
+				E('h3', {}, [ _('Add your first quota') ]),
+				E('p', {}, [ _('Internet uplink: %s').format(uplink.value) ]),
+				...(networks.length ? addFields(config, networks) : [ E('p', {}, [ _('Create a routed local network in OpenWrt first.') ]) ])
+			);
+		})
+	);
 	return section;
+}
+
+function quotaTable(config, states) {
+	const health = { active: _('Active'), exhausted: _('Quota reached'), paused: _('Paused'), disabled: _('Disabled') };
+	const profiles = new Map(config.profiles.map((name, index) => [ name, states[index] ]));
+	const bindings = new Map(config.profiles.map(name => [ config.devices[name], name ]));
+	const names = Array.from(new Set([ ...config.profiles, ...config.networks ]));
+	const columns = [ _('Network'), _('Used / Limit'), _('Remaining'), _('Status') ];
+	const table = E('table', { class: 'table cbi-section-table', 'aria-label': _('Network quotas'), style: 'table-layout:fixed;overflow-wrap:anywhere' }, [
+		E('thead', {}, [ E('tr', { class: 'tr table-titles' }, columns.map(label =>
+			E('th', { class: 'th', scope: 'col' }, [ label ]))) ])
+	]);
+	const rows = names.map(name => {
+		const state = profiles.get(name);
+		const device = config.devices[name];
+		const alias = device && bindings.get(device);
+		let usage = '—', remaining = '—', status = [ alias ? _('Shares %s').format(alias) : _('No quota') ];
+		if (state && state.ok) {
+			const limit = Number(state.mb) * 1000000;
+			const used = Number(state.used);
+			const percentage = Math.min(100, 100 * used / limit);
+			usage = E('div', {}, [
+				E('div', {}, [ amount(used), ' / ', amount(limit) ]),
+				E('progress', { max: 100, value: percentage, style: 'width:100%', 'aria-label': _('Usage for %s').format(name) }, []),
+				E('small', {}, [ percentage.toFixed(1) + '%' ])
+			]);
+			remaining = state.enabled === '1' ? amount(state.health === 'exhausted' ? 0 : Math.max(0, limit - used)) : _('Unlimited');
+			status = [ E('div', {}, [ health[state.health] || state.health ]), button(_('Edit'), () => editQuota(name, state)) ];
+		} else if (state) {
+			status = [ _('Unavailable'), E('div', {}, [ errorText(state.error) ]) ];
+		}
+		return E('tr', { class: 'tr' }, [
+			E('th', { class: 'td', scope: 'row' }, [ name, device ? E('div', {}, [ E('small', {}, [ device ]) ]) : '' ]),
+			E('td', { class: 'td' }, [ usage ]),
+			E('td', { class: 'td' }, [ remaining ]),
+			E('td', { class: 'td' }, status)
+		]);
+	});
+	table.appendChild(E('tbody', {}, rows));
+	return table;
 }
 
 return view.extend({
@@ -110,22 +198,24 @@ return view.extend({
 	render([ config, states ]) {
 		const page = E('div', {}, [ E('h2', {}, [ _('Network Quotas') ]) ]);
 		const day = E('input', { id: 'quota-renewal-day', type: 'number', min: 1, max: 31, step: 1, style: 'width:8ch;max-width:100%', value: config.day });
-		page.appendChild(E('section', { class: 'cbi-section' }, [
+		if (!config.profiles.length) {
+			page.appendChild(setupView(config, day));
+			return page;
+		}
+		page.append(E('section', { class: 'cbi-section' }, [
 			E('p', {}, [ _('Internet uplink: %s').format(config.wan) ]),
 			E('p', {}, [ E('label', { for: 'quota-renewal-day' }, [ _('Monthly renewal day') ]), ' ', day, ' ',
-				action(_('Save renewal day'), () => request.schedule(day.value)) ])
-		]));
-		config.profiles.forEach((network, index) => page.appendChild(profileView(network, states[index], config.devices[network])));
-		const available = config.networks.filter(network => !config.profiles.includes(network));
-		if (available.length) {
-			const network = E('select', { id: 'quota-network', style: 'max-width:100%' }, available.map(name =>
-				E('option', { value: name }, [ name + ' · ' + config.devices[name] ])));
-			const fields = limitFields('new-quota-limit');
+				action(_('Save renewal day'), () => request.schedule(day.value)) ]),
+			config.firewallReady ? '' : E('p', {}, [ errorText('incompatible_firewall') ])
+		]), quotaTable(config, states));
+		const usedDevices = new Set([ config.devices[config.wan], ...config.profiles.map(name => config.devices[name]) ]);
+		const available = config.networks.filter(name => !config.profiles.includes(name)
+			&& !usedDevices.has(config.devices[name]) && !(config.uplinks || []).includes(name));
+		if (available.length && config.firewallReady) {
 			page.appendChild(E('section', { class: 'cbi-section' }, [
-				E('h3', {}, [ _('Add network quota') ]),
-				E('p', {}, [ E('label', { for: 'quota-network' }, [ _('Network') ]), ' ', network ]),
-				E('p', {}, [ E('label', { for: 'new-quota-limit' }, [ _('Monthly limit') ]), ' ', fields.amountInput, ' ', fields.unitInput ]),
-				action(_('Add quota'), () => request.add(network.value, fields.amountInput.value, fields.unitInput.value))
+				button(_('Add network quota'), () => ui.showModal(_('Add network quota'), [
+					...addFields(config, available), ' ', button(_('Cancel'), () => ui.hideModal())
+				]))
 			]));
 		}
 		return page;

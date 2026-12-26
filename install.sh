@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 umask 077
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
+[ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = --upgrade ]; } || die 'Usage: sh install.sh [--upgrade]'
 [ "$(id -u)" -eq 0 ] || die 'Run as root on OpenWrt.'
 for cmd in fw4 nft flock uci ubus jsonfilter sha256sum; do
   command -v "$cmd" >/dev/null || die "Missing command: $cmd"
@@ -18,34 +19,58 @@ paths=$(find files -type f | sort)
 for source in $paths; do
   target=${source#files}
   if [ -e "$target" ] || [ -L "$target" ]; then
-    [ -f "$target" ] && [ ! -L "$target" ] && cmp -s "$source" "$target" ||
+    [ -f "$target" ] && [ ! -L "$target" ] || die "Invalid installed path: $target"
+    [ "$#" -eq 1 ] || cmp -s "$source" "$target" ||
       die "Installed file differs: $target"
   fi
 done
 
 created=
+updated=
+backup=
+stage=
+rpc_restarted=
 rollback() {
+  [ -z "$stage" ] || rm -f "$stage"
   for target in $created; do rm -f "$target"; done
+  for target in $updated; do cp -p "$backup$target" "$target" || printf 'Restore failed: %s\n' "$target" >&2; done
+  [ -z "$rpc_restarted" ] || /etc/init.d/rpcd restart || :
 }
 trap rollback EXIT
 trap 'exit 1' HUP INT TERM
 mkdir -p /etc/vlanquota
 for source in $paths; do
   target=${source#files}
-  [ ! -f "$target" ] || continue
   mkdir -p "${target%/*}"
-  created="$created $target"
-  cp "$source" "$target"
+  if [ -f "$target" ]; then
+    cmp -s "$source" "$target" && continue
+    if [ -z "$backup" ]; then
+      backup=$(mktemp -d /root/vlanquota-upgrade.XXXXXX)
+      printf 'Upgrade backup: %s\n' "$backup"
+    fi
+    mkdir -p "$backup${target%/*}"
+    cp -p "$target" "$backup$target"
+    updated="$updated $target"
+  else
+    created="$created $target"
+  fi
+  stage=$(mktemp "$target.vlanquota.XXXXXX")
+  cp "$source" "$stage"
   case "$target" in
-    /etc/init.d/*|/etc/hotplug.d/*|/usr/sbin/*|/usr/libexec/*) chmod 755 "$target" ;;
-    *) chmod 644 "$target" ;;
+    /etc/init.d/*|/etc/hotplug.d/*|/usr/sbin/*|/usr/libexec/*) chmod 755 "$stage" ;;
+    *) chmod 644 "$stage" ;;
   esac
+  mv -f "$stage" "$target"
+  stage=
 done
 fw4 check
-if [ -n "$created" ]; then
+if [ -n "$created$updated" ]; then
+  rpc_restarted=1
   /etc/init.d/rpcd restart
+fi
+if [ -n "$created" ]; then
   /etc/init.d/vlanquota start
   /etc/init.d/vlanquota enable
 fi
 trap - EXIT HUP INT TERM
-printf '%s\n' 'VLAN Quota installed. No quota was activated.'
+printf '%s\n' 'VLAN Quota is ready. Existing quota data is preserved.'
