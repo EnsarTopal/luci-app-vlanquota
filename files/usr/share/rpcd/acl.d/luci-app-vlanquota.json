@@ -1,0 +1,23 @@
+{
+  "luci-app-vlanquota": {
+    "description": "Read or manage monthly network traffic quotas",
+    "read": {
+      "ubus": {
+        "vlanquota": [
+          "list",
+          "status"
+        ]
+      }
+    },
+    "write": {
+      "ubus": {
+        "vlanquota": [
+          "add",
+          "set",
+          "reset",
+          "schedule"
+        ]
+      }
+    }
+  }
+}

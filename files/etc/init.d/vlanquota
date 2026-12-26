@@ -1,0 +1,11 @@
+#!/bin/sh /etc/rc.common
+START=22
+STOP=10
+USE_PROCD=1
+start_service() {
+  procd_open_instance
+  procd_set_param command /bin/sh -c 'while :; do /usr/sbin/vlanquota tick; sleep 30; done'
+  procd_set_param respawn 3600 5 0
+  procd_close_instance
+}
+stop_service() { /usr/sbin/vlanquota stop; }

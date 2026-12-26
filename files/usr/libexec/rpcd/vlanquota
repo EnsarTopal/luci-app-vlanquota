@@ -1,0 +1,20 @@
+#!/bin/sh
+case "$1:$2" in
+list:)
+  echo '{"list":{},"status":{"network":"String"},"add":{"network":"String","value":"String","unit":"String"},"set":{"network":"String","value":"String","unit":"String","enabled":"String"},"reset":{"network":"String","confirmation":"String"},"schedule":{"day":"String"}}'
+  ;;
+call:list) /usr/sbin/vlanquota list ;;
+call:status|call:add|call:set|call:reset|call:schedule)
+  input=$(cat)
+  param() { printf '%s' "$input" | jsonfilter -e "@.$1"; }
+  case "$2" in
+    status) /usr/sbin/vlanquota status "$(param network)" ;;
+    add) /usr/sbin/vlanquota add "$(param network)" "$(param value)" "$(param unit)" ;;
+    set) /usr/sbin/vlanquota set "$(param network)" "$(param value)" "$(param unit)" "$(param enabled)" ;;
+    reset) /usr/sbin/vlanquota reset "$(param network)" "$(param confirmation)" ;;
+    schedule) /usr/sbin/vlanquota schedule "$(param day)" ;;
+  esac
+  ;;
+*) exit 1 ;;
+esac
+exit 0
