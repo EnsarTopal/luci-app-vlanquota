@@ -21,7 +21,7 @@ link local0 vqclient 2
 link wan0 vqserver 3
 sysctl -q -w net.ipv4.ip_forward=1
 # Use the production table generator and lease refresh without running the service.
-sed -n '/^build_table() {/,/^}/p; /^renew() {/,/^}/p' root/usr/libexec/vlanquota-engine > "$tmp/rules"
+sed -n '/^build_table() {/,/^record() {/ { /^record() {/!p; }' root/usr/libexec/vlanquota-engine > "$tmp/rules"
 # shellcheck source=/dev/null
 source "$tmp/rules"
 lan=local0 wan=wan0 table='inet vq_test' gb=1 used=0 hit=0 enabled=1

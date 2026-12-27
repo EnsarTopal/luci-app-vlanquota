@@ -38,7 +38,8 @@ jobs:
             for name in luci-app-vlanquota luci-i18n-vlanquota-tr; do
               files=("$dir/$name"*."$format")
               test "${#files[@]}" = 1
-              cp "${files[0]}" "assets/$sdk-$(basename "${files[0]}")"
+              filename=$(basename "${files[0]}" | tr '~' '_')
+              cp "${files[0]}" "assets/$sdk-$filename"
             done
           done < tests/sdk.lock
           (cd assets && sha256sum -- *.ipk *.apk > SHA256SUMS)
