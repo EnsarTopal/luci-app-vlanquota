@@ -15,7 +15,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 tar xf "$archive" -C "$work" --strip-components=1
 cd "$work"
-grep -E '^src-git(-full)? base ' feeds.conf.default | sed 's|https://git.openwrt.org/openwrt/openwrt.git|https://github.com/openwrt/openwrt.git|' > feeds.conf
+grep -E '^src-git(-full)? (.* )?base ' feeds.conf.default | sed 's|https://git.openwrt.org/openwrt/openwrt.git|https://github.com/openwrt/openwrt.git|' > feeds.conf
 echo "src-git packages https://github.com/openwrt/packages.git^$packages" >> feeds.conf
 echo "src-git luci https://github.com/openwrt/luci.git^$luci" >> feeds.conf
 cat feeds.conf
@@ -55,5 +55,5 @@ for pkg in luci-app-vlanquota luci-i18n-vlanquota-tr; do
   cp metadata "$out/$pkg.txt"
 done
 cd "$out"
-sha256sum *."$format" > SHA256SUMS
+sha256sum -- *."$format" > SHA256SUMS
 sha256sum -c SHA256SUMS
