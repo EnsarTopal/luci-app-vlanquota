@@ -19,19 +19,24 @@ grep -E '^src-git(-full)? (.* )?base ' feeds.conf.default | sed 's|https://git.o
 echo "src-git packages https://github.com/openwrt/packages.git^$packages" >> feeds.conf
 echo "src-git luci https://github.com/openwrt/luci.git^$luci" >> feeds.conf
 cat feeds.conf
-mkdir package/luci-app-vlanquota
-cp -a "$repo"/{Makefile,LICENSE,root,po} package/luci-app-vlanquota/
 ./scripts/feeds update -a
 ./scripts/feeds install luci-base firewall4 nftables-json flock rpcd uci ubus jsonfilter jshn
+mkdir package/luci-app-vlanquota
+cp -a "$repo"/{Makefile,LICENSE,root,po} package/luci-app-vlanquota/
+touch package/luci-app-vlanquota/Makefile
 cat > .config <<'EOF'
 # CONFIG_ALL is not set
 # CONFIG_ALL_KMODS is not set
 # CONFIG_ALL_NONSHARED is not set
 CONFIG_PACKAGE_luci-app-vlanquota=m
-CONFIG_LUCI_LANG_tr=m
+CONFIG_LUCI_LANG_tr=y
 CONFIG_PACKAGE_luci-i18n-vlanquota-tr=m
 EOF
-make defconfig
+make defconfig || { cat logs/package/luci-app-vlanquota/dump.txt; exit 1; }
+if ! grep -q '^CONFIG_PACKAGE_luci-app-vlanquota=' .config; then
+  cat logs/package/luci-app-vlanquota/dump.txt
+  exit 1
+fi
 grep -E 'vlanquota|USE_APK|LUCI_LANG_tr' .config
 make -j2 package/luci-app-vlanquota/compile V=s > build.log 2>&1 || { tail -100 build.log; exit 1; }
 for pkg in luci-app-vlanquota luci-i18n-vlanquota-tr; do
