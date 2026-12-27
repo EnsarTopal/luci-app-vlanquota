@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
 set -eu
 cd "$(dirname "$0")"
 umask 077
@@ -12,12 +13,12 @@ done
 [ -r /usr/share/libubox/jshn.sh ] && [ -x /etc/init.d/rpcd ] || die 'OpenWrt RPC dependencies are missing.'
 [ "$(uci -q get 'firewall.@defaults[0].auto_includes' || echo 1)" = 1 ] ||
   die 'Enable firewall4 automatic includes before installing.'
-[ -d files ] || die 'Unpack the complete archive before installing.'
+[ -d root ] || die 'Unpack the complete archive before installing.'
 fw4 check
 
-paths=$(find files -type f | sort)
+paths=$(find root -type f | sort)
 for source in $paths; do
-  target=${source#files}
+  target=${source#root}
   if [ -e "$target" ] || [ -L "$target" ]; then
     [ -f "$target" ] && [ ! -L "$target" ] || die "Invalid installed path: $target"
     [ "$#" -eq 1 ] || cmp -s "$source" "$target" ||
@@ -40,7 +41,7 @@ trap rollback EXIT
 trap 'exit 1' HUP INT TERM
 mkdir -p /etc/vlanquota
 for source in $paths; do
-  target=${source#files}
+  target=${source#root}
   mkdir -p "${target%/*}"
   if [ -f "$target" ]; then
     cmp -s "$source" "$target" && continue

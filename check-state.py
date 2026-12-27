@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Verify legacy imports without accessing OpenWrt or nftables."""
 
 import hashlib
@@ -6,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-source = (Path(__file__).parent / "files/usr/libexec/vlanquota-engine").read_text()
+source = (Path(__file__).parent / "root/usr/libexec/vlanquota-engine").read_text()
 shell = os.environ.get("VLANQUOTA_TEST_SHELL", "sh")
 with tempfile.TemporaryDirectory() as workspace:
     directory = Path(workspace)

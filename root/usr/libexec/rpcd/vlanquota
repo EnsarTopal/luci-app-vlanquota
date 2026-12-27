@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
 case "$1:$2" in
 list:)
   echo '{"dns":{"network":"String"},"dnsChange":{"network":"String","operation":"String","servers":"String"},"list":{},"status":{"network":"String"},"add":{"network":"String","value":"String","unit":"String"},"set":{"network":"String","value":"String","unit":"String","enabled":"String"},"reset":{"network":"String","confirmation":"String"},"schedule":{"day":"String"},"setup":{"network":"String","day":"String"}}'

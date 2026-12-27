@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Run in a temporary directory with simulated UCI and init scripts.
 set -eu
 dir=$(mktemp -d)
@@ -7,7 +8,7 @@ trap 'cd / && rm -rf "$workspace"' EXIT
 id=guest
 key=dhcp.pool.dhcp_option
 sed -e 's|/etc/init.d/dnsmasq|./dnsmasq|g' -e 's|/etc/init.d/firewall|./firewall|g' \
-  "$(dirname "$0")/files/usr/libexec/vlanquota-dns" > "$dir/helper"
+  "$(dirname "$0")/root/usr/libexec/vlanquota-dns" > "$dir/helper"
 cd "$dir"
 dir=.
 . ./helper

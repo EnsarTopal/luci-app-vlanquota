@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Exercise the real setup command with simulated OpenWrt lookups."""
 
 import json
@@ -28,7 +29,7 @@ fw4() { [ "${FAIL_CHECK:-0}" = 0 ]; }
 with tempfile.TemporaryDirectory() as workspace:
     directory = Path(workspace)
     manager = directory / "vlanquota"
-    source = (root / "files/usr/sbin/vlanquota").read_text()
+    source = (root / "root/usr/sbin/vlanquota").read_text()
     manager.write_text(
         source.replace("umask 077", "umask 077\n" + mocks)
         .replace("/etc/vlanquota", f"'{directory.as_posix()}'")
@@ -58,7 +59,7 @@ with tempfile.TemporaryDirectory() as workspace:
     assert settings.read_text() == "wan 20\n"
     assert not (directory / "settings.new").exists()
 
-acl = json.loads((root / "files/usr/share/rpcd/acl.d/luci-app-vlanquota.json").read_text())
+acl = json.loads((root / "root/usr/share/rpcd/acl.d/luci-app-vlanquota.json").read_text())
 permissions = acl["luci-app-vlanquota"]
 assert "setup" in permissions["write"]["ubus"]["vlanquota"]
 assert "setup" not in permissions["read"]["ubus"]["vlanquota"]

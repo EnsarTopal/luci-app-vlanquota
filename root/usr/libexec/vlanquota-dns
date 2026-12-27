@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Sourced by vlanquota while holding the profile lock.
 dns_policy() {
   local active inactive from to data
