@@ -1,0 +1,308 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-vlanquota 0.9.0-beta.1\n"
+"PO-Revision-Date: 2026-12-27 00:00+0300\n"
+"Last-Translator: VLAN Quota contributors\n"
+"Language-Team: Turkish\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Active"
+msgstr "Etkin"
+
+msgid "Add network quota"
+msgstr "Ağ kotası ekle"
+
+msgid "Add quota"
+msgstr "Kota ekle"
+
+msgid "Add your first quota"
+msgstr "İlk kotanızı ekleyin"
+
+msgid "Adding a quota blocks router DNS. Verify client DNS first."
+msgstr "Kota eklediğinizde yönlendiricinin DNS hizmeti engellenir. Önce istemcilerin DNS ayarlarını kontrol edin."
+
+msgid "Allow router DNS"
+msgstr "Yönlendiricinin DNS hizmetine izin ver"
+
+msgid "Apply DHCP DNS"
+msgstr "DHCP DNS ayarlarını uygula"
+
+msgid "Apply or discard pending DHCP changes first."
+msgstr "Önce bekleyen DHCP değişikliklerini uygulayın veya iptal edin."
+
+msgid "At least one server failed to resolve openwrt.org from the router."
+msgstr "Yönlendirici, seçilen sunuculardan en az biriyle openwrt.org adresini çözümleyemedi."
+
+msgid "Block router DNS on %s? Clients will need external DNS."
+msgstr "%s ağında yönlendiricinin DNS hizmeti engellensin mi? İstemcilerin harici DNS kullanması gerekecek."
+
+msgid "Block router DNS"
+msgstr "Yönlendiricinin DNS hizmetini engelle"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Check DHCP settings and dnsmasq. Automatic recovery failed."
+msgstr "DHCP ayarlarını ve dnsmasq hizmetini kontrol edin. Otomatik kurtarma başarısız oldu."
+
+msgid "Check the limit and enforcement setting."
+msgstr "Sınırı ve kota uygulama ayarını kontrol edin."
+
+msgid "Checking DHCP settings..."
+msgstr "DHCP ayarları kontrol ediliyor..."
+
+msgid "Checking DNS..."
+msgstr "DNS kontrol ediliyor..."
+
+msgid "Choose an uplink and enter a whole renewal day from 1 to 31."
+msgstr "Bir internet çıkışı seçin ve yenileme günü için 1 ile 31 arasında bir tam sayı girin."
+
+msgid "Clients on this network use external DNS."
+msgstr "Bu ağdaki istemciler harici DNS kullanıyor."
+
+msgid "Configure DNS manually for this network."
+msgstr "Bu ağın DNS ayarlarını elle yapılandırın."
+
+msgid "Confirm that clients can use external DNS."
+msgstr "İstemcilerin harici DNS kullanabildiğini onaylayın."
+
+msgid "Confirm the counter reset."
+msgstr "Sayacı sıfırlamak istediğinizi onaylayın."
+
+msgid "Create a routed local network in OpenWrt first."
+msgstr "Önce OpenWrt üzerinde yönlendirme yapılan bir yerel ağ oluşturun."
+
+msgid "Custom IPv4"
+msgstr "Özel IPv4"
+
+msgid "DHCP DNS changed outside VLAN Quota. Review the DHCP settings before restoring."
+msgstr "DHCP DNS ayarları VLAN Quota dışında değiştirildi. Geri yüklemeden önce DHCP ayarlarını kontrol edin."
+
+msgid "DHCP DNS: %s"
+msgstr "DHCP ile dağıtılan DNS: %s"
+
+msgid "DHCP updated. Renew client leases and verify DNS before enabling the quota."
+msgstr "DHCP güncellendi. Kotayı etkinleştirmeden önce istemcilerin DHCP kiralarını yenileyin ve DNS erişimini doğrulayın."
+
+msgid "Disable enforcement and save the quota before allowing router DNS."
+msgstr "Yönlendiricinin DNS hizmetine izin vermeden önce kota uygulamasını devre dışı bırakıp kaydedin."
+
+msgid "Disabled"
+msgstr "Devre dışı"
+
+msgid "DNS management"
+msgstr "DNS yönetimi"
+
+msgid "DNS provider"
+msgstr "DNS sağlayıcısı"
+
+msgid "DNS servers"
+msgstr "DNS sunucuları"
+
+msgid "DNS update failed. The previous DHCP settings were restored."
+msgstr "DNS güncellenemedi. Önceki DHCP ayarları geri yüklendi."
+
+msgid "Edit"
+msgstr "Düzenle"
+
+msgid "Enabling this quota blocks router DNS. Have clients switched to external DNS?"
+msgstr "Bu kotayı etkinleştirmek yönlendiricinin DNS hizmetini engeller. İstemciler harici DNS kullanmaya başladı mı?"
+
+msgid "Enforce quota"
+msgstr "Kotayı uygula"
+
+msgid "Enter a positive whole number within the supported limit."
+msgstr "Desteklenen aralıkta pozitif bir tam sayı girin."
+
+msgid "Enter a whole day from 1 to 31."
+msgstr "Gün için 1 ile 31 arasında bir tam sayı girin."
+
+msgid "Enter one or two IPv4 addresses separated by a comma. Router addresses are excluded."
+msgstr "Bir veya virgülle ayrılmış iki IPv4 adresi girin. Yönlendiricinin adreslerini kullanamazsınız."
+
+msgid "External DNS could not be verified. Clients using router DNS may lose name resolution."
+msgstr "Harici DNS doğrulanamadı. Yönlendiricinin DNS hizmetini kullanan istemciler alan adlarını çözümleyemeyebilir."
+
+msgid "Internet uplink"
+msgstr "İnternet çıkışı"
+
+msgid "Internet uplink: %s"
+msgstr "İnternet çıkışı: %s"
+
+msgid "Last saved: %s"
+msgstr "Son kayıt: %s"
+
+msgid "Manual settings"
+msgstr "Elle yapılandırma"
+
+msgid "Monthly limit"
+msgstr "Aylık sınır"
+
+msgid "Monthly renewal day"
+msgstr "Aylık yenileme günü"
+
+msgid "Network quotas"
+msgstr "Ağ kotaları"
+
+msgid "Network"
+msgstr "Ağ"
+
+msgid "Next reset (router time): %s"
+msgstr "Sonraki sıfırlama (yönlendirici saati): %s"
+
+msgid "No quota"
+msgstr "Kota yok"
+
+msgid "No supported network with a default route is available."
+msgstr "Varsayılan rotası olan desteklenen bir ağ bulunamadı."
+
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+msgid "Period: %s"
+msgstr "Dönem: %s"
+
+msgid "Quota for %s"
+msgstr "%s ağının kotası"
+
+msgid "Quota reached"
+msgstr "Kota doldu"
+
+msgid "Quota unit"
+msgstr "Kota birimi"
+
+msgid "Remaining"
+msgstr "Kalan"
+
+msgid "Remove the quota DNS block on %s until enforcement resumes? Firewall zone rules still apply."
+msgstr "%s ağındaki DNS engeli kota yeniden etkinleştirilene kadar kaldırılsın mı? Güvenlik duvarı bölge kuralları geçerliliğini korur."
+
+msgid "Request failed: %s"
+msgstr "İstek başarısız oldu: %s"
+
+msgid "Reset counter"
+msgstr "Sayacı sıfırla"
+
+msgid "Reset quota counter"
+msgstr "Kota sayacını sıfırla"
+
+msgid "Reset the current usage for %s?"
+msgstr "%s ağının mevcut kullanımı sıfırlansın mı?"
+
+msgid "Restore previous DNS"
+msgstr "Önceki DNS ayarlarını geri yükle"
+
+msgid "Restore the original DHCP DNS settings on %s? Clients using router DNS need the proxy to be allowed."
+msgstr "%s ağının ilk DHCP DNS ayarları geri yüklensin mi? Yönlendiriciyi DNS sunucusu olarak kullanan istemciler için DNS hizmetine izin verilmesi gerekir."
+
+msgid "Router DNS is blocked. The backup has no external DNS option or includes a router address. Keep external DNS or disable enforcement and explicitly allow router DNS before restoring."
+msgstr "Yönlendiricinin DNS hizmeti engelli. Yedekte harici DNS ayarı yok veya yönlendiricinin adresi var. Harici DNS ayarlarını koruyun ya da geri yüklemeden önce kota uygulamasını devre dışı bırakıp yönlendiricinin DNS hizmetine izin verin."
+
+msgid "Router DNS policy updated."
+msgstr "Yönlendiricinin DNS ilkesi güncellendi."
+
+msgid "Save & Apply"
+msgstr "Kaydet ve uygula"
+
+msgid "Save renewal day"
+msgstr "Yenileme gününü kaydet"
+
+msgid "Save uplink and continue"
+msgstr "İnternet çıkışını kaydet ve devam et"
+
+msgid "Set DHCP option 6 to %s on %s and reload dnsmasq?"
+msgstr "DHCP seçeneği 6 için %s değeri %s ağında uygulansın ve dnsmasq yeniden yüklensin mi?"
+
+msgid "Set up quotas"
+msgstr "Kotaları yapılandır"
+
+msgid "Shares %s"
+msgstr "%s ile ortak"
+
+msgid "Status"
+msgstr "Durum"
+
+msgid "Test DNS"
+msgstr "DNS'i dene"
+
+msgid "The firewall could not apply the quota rules."
+msgstr "Güvenlik duvarı kota kurallarını uygulayamadı."
+
+msgid "The live traffic counter is unavailable or inconsistent."
+msgstr "Anlık trafik sayacına erişilemiyor veya sayaç tutarsız."
+
+msgid "The network must use a stable routed device."
+msgstr "Ağ, adı değişmeyen ve yönlendirme yapılan bir aygıt kullanmalıdır."
+
+msgid "The old quota file is invalid."
+msgstr "Eski kota dosyası geçersiz."
+
+msgid "The profile is invalid or already exists."
+msgstr "Profil geçersiz veya zaten var."
+
+msgid "The quota command returned no data. Check the system log."
+msgstr "Kota komutu veri döndürmedi. Sistem günlüğünü kontrol edin."
+
+msgid "The quota profile could not be found."
+msgstr "Kota profili bulunamadı."
+
+msgid "The quota service could not start."
+msgstr "Kota hizmeti başlatılamadı."
+
+msgid "The router could not save the counter."
+msgstr "Yönlendirici sayacı kaydedemedi."
+
+msgid "The router did not return a result."
+msgstr "Yönlendirici sonuç döndürmedi."
+
+msgid "The router needs timeout and nslookup for this test."
+msgstr "Bu test için yönlendiricide timeout ve nslookup komutları bulunmalıdır."
+
+msgid "The router resolved openwrt.org using the selected servers."
+msgstr "Yönlendirici seçilen sunucularla openwrt.org adresini çözümledi."
+
+msgid "The saved counter is missing or invalid."
+msgstr "Kayıtlı sayaç eksik veya geçersiz."
+
+msgid "The selected network has no default route. Check its Internet connection."
+msgstr "Seçilen ağın varsayılan rotası yok. İnternet bağlantısını kontrol edin."
+
+msgid "The uplink is already in use by quota profiles."
+msgstr "Bu internet çıkışını kullanan kota profilleri var."
+
+msgid "This device already has a quota."
+msgstr "Bu aygıtın zaten bir kotası var."
+
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
+msgid "Unlimited"
+msgstr "Sınırsız"
+
+msgid "Unsupported operation."
+msgstr "Desteklenmeyen işlem."
+
+msgid "Usage for %s"
+msgstr "%s ağının kullanımı"
+
+msgid "Used / Limit"
+msgstr "Kullanılan / Sınır"
+
+msgid "VLAN Quota requires firewall4 includes and disabled flow offloading."
+msgstr "VLAN Quota için firewall4 ek kural dosyaları etkin, akış hızlandırma devre dışı olmalıdır."
+
+msgid "Wait for the router to synchronize its clock."
+msgstr "Yönlendiricinin saatini eşitlemesini bekleyin."
+
+msgid "Waiting for the quota service."
+msgstr "Kota hizmeti bekleniyor."
+
+msgid "Waiting for verified time"
+msgstr "Saatin doğrulanması bekleniyor"
+
+msgid "Network Quotas"
+msgstr "Ağ kotaları"

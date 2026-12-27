@@ -24,6 +24,15 @@ function requireSuccess(data) {
 
 function errorText(code) {
 	const messages = {
+		dns_restore_blocked: _('Router DNS is blocked. The backup has no external DNS option or includes a router address. Keep external DNS or disable enforcement and explicitly allow router DNS before restoring.'),
+		invalid_profile: _('The profile is invalid or already exists.'),
+		unknown_profile: _('The quota profile could not be found.'),
+		invalid_counter: _('The live traffic counter is unavailable or inconsistent.'),
+		invalid_input: _('Check the limit and enforcement setting.'),
+		invalid_action: _('Unsupported operation.'),
+		invalid_legacy_state: _('The old quota file is invalid.'),
+		confirmation_required: _('Confirm the counter reset.'),
+		backend_error: _('The quota command returned no data. Check the system log.'),
 		invalid_day: _('Enter a whole day from 1 to 31.'),
 		invalid_settings: _('Choose an uplink and enter a whole renewal day from 1 to 31.'),
 		settings_in_use: _('The uplink is already in use by quota profiles.'),

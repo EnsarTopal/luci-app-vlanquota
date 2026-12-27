@@ -32,6 +32,7 @@ valid_servers() {
     }}' || return 1
   local addresses server
   addresses=$(ip -4 addr show) || return 1
+  case "$addresses" in *'inet '*) ;; *) return 1 ;; esac
   for server in $(printf '%s' "$1" | tr ',' ' '); do
     if printf '%s\n' "$addresses" | grep -Fq "inet $server/"; then return 1; fi
   done
@@ -114,6 +115,13 @@ EOF
   fi
   if [ "$operation" = restore ]; then
     [ "$saved" = true ] || err invalid_state
+    # Without option 6 dnsmasq normally advertises the router itself.
+    if [ "$blocked" = true ] || { [ -f "$dir/$id.bind" ] && [ ! -f "$dir/$id.dns.off" ]; }; then
+      case "$original" in
+        6,*|option:dns-server,*) valid_servers "${original#*,}" || err dns_restore_blocked ;;
+        *) err dns_restore_blocked ;;
+      esac
+    fi
     desired=$original
   else
     desired="6,$servers"

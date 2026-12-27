@@ -62,12 +62,34 @@ cmp original options
 expect ok apply 1.1.1.1,1.0.0.1
 expect '{"ok":true,"available":true,"servers":"1.1.1.1,1.0.0.1","saved":true,"blocked":false}' inspect
 expect ok apply 9.9.9.9
+touch guest.dns
+cp guest.option6 snapshot
+expect dns_restore_blocked restore
+cmp guest.option6 snapshot
+grep -Fxq '6,9.9.9.9' options
+rm guest.dns
 expect ok restore
 cmp original options
 echo '3,192.168.2.1' > options
 expect ok apply 8.8.8.8
+touch guest.dns
+expect dns_restore_blocked restore
+grep -Fxq '6,8.8.8.8' options
+enabled=0
+expect ok allow
 expect ok restore
 [ "$(cat options)" = '3,192.168.2.1' ]
+expect ok block
+echo 'option:dns-server,1.1.1.1,192.168.2.1' >> options
+expect ok apply 8.8.8.8
+expect dns_restore_blocked restore
+rm guest.dns
+expect ok restore
+echo '6,9.9.9.9' > options
+touch guest.dns
+expect ok apply 8.8.8.8
+expect ok restore
+grep -Fxq '6,9.9.9.9' options
 expect ok apply 8.8.8.8
 echo '6,1.1.1.1' > options
 expect dns_changed restore
