@@ -11,6 +11,7 @@ import tempfile
 
 os.chdir(Path(__file__).resolve().parents[1])
 assert __debug__, "Tests require assertions"
+assert "call BuildPackage" in Path("Makefile").read_text()
 strict = "--strict" in sys.argv
 shell = os.getenv("VLANQUOTA_TEST_SHELL") or shutil.which("sh") or "C:/Program Files/Git/bin/bash.exe"
 os.environ["VLANQUOTA_TEST_SHELL"] = shell
@@ -54,6 +55,7 @@ if available("node"):
 scripts = ["install.sh", "check-dns.sh", rpc, "root/usr/libexec/vlanquota-engine",
            "root/usr/libexec/vlanquota-dns", "root/usr/sbin/vlanquota",
            "root/etc/init.d/vlanquota", "root/etc/hotplug.d/ntp/98-vlanquota"]
+run(sys.executable, "tests/version.py", "v0.9.0-beta.1")
 assert Path("root/lib/upgrade/keep.d/vlanquota").read_text().strip() == "/etc/vlanquota/"
 assert len(list(Path("root").rglob("98-vlanquota.nft"))) == 2
 for script in scripts:

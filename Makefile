@@ -41,4 +41,5 @@ rm -f /tmp/luci-indexcache.*
 /etc/init.d/rpcd reload
 endef
 
+# SDK scan marker. luci.mk will call BuildPackage for the app and translations.
 include $(TOPDIR)/feeds/luci/luci.mk
