@@ -64,6 +64,7 @@ run("bash" if os.name != "nt" else shell, "-n", "tests/build.sh")
 if available("shellcheck"):
     run("shellcheck", "-s", "sh", "-S", "warning", "-e", "SC3043,SC2154,SC2034", *scripts)
     run("shellcheck", "tests/build.sh")
+    run("shellcheck", "-e", "SC2034", "tests/network.sh")
 print("PASS syntax, RPC contract, translations and layout", flush=True)
 with tempfile.TemporaryDirectory() as tmp:
     if available("busybox"):
