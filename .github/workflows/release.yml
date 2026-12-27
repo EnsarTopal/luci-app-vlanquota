@@ -1,0 +1,52 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 tests/version.py "$GITHUB_REF_NAME"
+  verify:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: openwrt-*
+          path: artifacts
+      - name: Verify and disambiguate release assets
+        run: |
+          set -euo pipefail
+          mkdir assets
+          while read -r sdk format rest; do
+            dir=artifacts/openwrt-$sdk
+            (cd "$dir" && sha256sum -c SHA256SUMS)
+            for name in luci-app-vlanquota luci-i18n-vlanquota-tr; do
+              files=("$dir/$name"*."$format")
+              test "${#files[@]}" = 1
+              cp "${files[0]}" "assets/$sdk-$(basename "${files[0]}")"
+            done
+          done < tests/sdk.lock
+          (cd assets && sha256sum -- *.ipk *.apk > SHA256SUMS)
+      - name: Create release for existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ $GITHUB_REF_NAME == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --notes-file docs/release-notes.md "${flags[@]}" assets/*
