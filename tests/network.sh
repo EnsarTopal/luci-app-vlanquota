@@ -68,7 +68,11 @@ with socket.create_connection(addr, timeout=2) as conn:
     for i in range(100):
         try:
             conn.sendall(b"x" * 8192)
-            assert len(conn.recv(8192, socket.MSG_WAITALL)) == 8192
+            remaining = 8192
+            while remaining:
+                chunk = conn.recv(remaining)
+                assert chunk, "echo server closed before cutoff"
+                remaining -= len(chunk)
         except TimeoutError:
             assert 10 < i < 62, i
             break
@@ -82,6 +86,7 @@ else:
     raise AssertionError("new connection bypassed quota")
 PY
 total=$(bytes)
+echo "Accepted bytes: $total"
 test "$total" -le 1000000
 test "$total" -gt 900000
 nft -j list quota inet vq_test cap | jq -e '.nftables[1].quota.used >= 1000000'
