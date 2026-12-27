@@ -58,6 +58,7 @@ activate() {
   name_ok "$id" && [ "$id" != "$uplink" ] &&
     [ ! -e "$dir/$id.bind" ] && [ ! -e "$dir/$id.state" ] || err invalid_profile
   lan=$(device "$id") && wan=$(device "$uplink") && [ "$lan" != "$wan" ] || err invalid_device
+  ! has_default_route "$lan" || err invalid_device
   for file in "$dir/"*.bind; do
     [ -f "$file" ] || continue
     read -r present unused < "$file"
@@ -67,6 +68,7 @@ activate() {
     engine import < /etc/guestquota.state || err invalid_legacy_state
   else
     limit "$2" "$3" || err invalid_limit
+    case "$(date +%Y)" in 20[0-9][0-9]) ;; *) err unverified_time ;; esac
     engine init "$mb" "$day" || err storage_error
   fi
   cat > "$dir/$id.gate.new" <<EOF
@@ -186,6 +188,7 @@ case "$action" in
       case "${1:-}:${2:-}" in
         step:*|unsync:*) rm -f "$run/ntp"; exit 0 ;;
         stratum:[1-9]|stratum:1[0-5]|periodic:[1-9]|periodic:1[0-5]) ;;
+        stratum:*|periodic:*) rm -f "$run/ntp"; exit 0 ;;
         *) exit 0 ;;
       esac
       printf '%s %s\n' "$(cut -d. -f1 /proc/uptime)" "$(date +%s)" > "$run/ntp"

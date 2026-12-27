@@ -112,6 +112,7 @@ read_state() {
 
 time_valid() {
   local monotonic clock age
+  valid_period "$now" || return 1
   [ -r "/tmp/vlanquota/ntp" ] || return 1
   read -r monotonic clock < "/tmp/vlanquota/ntp" || return 1
   unsigned "$monotonic" 10 && unsigned "$clock" 10 || return 1
@@ -213,7 +214,7 @@ case "$command" in
     ;;
   init)
     [ ! -e "$state" ] || exit 1
-    valid_gb "$2" && valid_day "$3" || exit 1
+    valid_period "$now" && valid_gb "$2" && valid_day "$3" || exit 1
     gb=$2; day=$3; period=$now; enabled=1; used=0; saved_at=0; hit=0
     next=$(renewal_date "$period" "$day")
     if [ "$next" -le "$today" ]; then next=$(renewal_date "$(following_month "$period")" "$day"); fi

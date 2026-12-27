@@ -1,27 +1,36 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
+call_manager() {
+  result=$(/usr/sbin/vlanquota "$@") || :
+  if [ -n "$result" ]; then
+    printf '%s\n' "$result"
+  else
+    echo '{"ok":false,"error":"backend_error"}'
+  fi
+}
+
 case "$1:$2" in
 list:)
   echo '{"dns":{"network":"String"},"dnsChange":{"network":"String","operation":"String","servers":"String"},"list":{},"status":{"network":"String"},"add":{"network":"String","value":"String","unit":"String"},"set":{"network":"String","value":"String","unit":"String","enabled":"String"},"reset":{"network":"String","confirmation":"String"},"schedule":{"day":"String"},"setup":{"network":"String","day":"String"}}'
   ;;
-call:list) /usr/sbin/vlanquota list ;;
+call:list) call_manager list ;;
 call:status|call:add|call:set|call:reset|call:schedule|call:setup|call:dns|call:dnsChange)
   input=$(cat)
   param() { printf '%s' "$input" | jsonfilter -e "@.$1"; }
   case "$2" in
-    dns) /usr/sbin/vlanquota dns "$(param network)" inspect "" ;;
+    dns) call_manager dns "$(param network)" inspect "" ;;
     dnsChange)
       case "$(param operation)" in
-        test|apply|restore|block|allow) /usr/sbin/vlanquota dns "$(param network)" "$(param operation)" "$(param servers)" ;;
+        test|apply|restore|block|allow) call_manager dns "$(param network)" "$(param operation)" "$(param servers)" ;;
         *) echo '{"ok":false,"error":"invalid_action"}' ;;
       esac
       ;;
-    status) /usr/sbin/vlanquota status "$(param network)" ;;
-    add) /usr/sbin/vlanquota add "$(param network)" "$(param value)" "$(param unit)" ;;
-    set) /usr/sbin/vlanquota set "$(param network)" "$(param value)" "$(param unit)" "$(param enabled)" ;;
-    reset) /usr/sbin/vlanquota reset "$(param network)" "$(param confirmation)" ;;
-    schedule) /usr/sbin/vlanquota schedule "$(param day)" ;;
-    setup) /usr/sbin/vlanquota setup "$(param network)" "$(param day)" ;;
+    status) call_manager status "$(param network)" ;;
+    add) call_manager add "$(param network)" "$(param value)" "$(param unit)" ;;
+    set) call_manager set "$(param network)" "$(param value)" "$(param unit)" "$(param enabled)" ;;
+    reset) call_manager reset "$(param network)" "$(param confirmation)" ;;
+    schedule) call_manager schedule "$(param day)" ;;
+    setup) call_manager setup "$(param network)" "$(param day)" ;;
   esac
   ;;
 *) exit 1 ;;
