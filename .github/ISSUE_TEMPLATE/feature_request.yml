@@ -1,0 +1,14 @@
+name: Feature request
+description: Propose an improvement
+body:
+  - type: textarea
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe your use case without sensitive network details.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed behavior and alternatives
+    validations:
+      required: true

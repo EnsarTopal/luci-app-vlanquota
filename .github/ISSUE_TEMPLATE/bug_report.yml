@@ -1,0 +1,51 @@
+name: Bug report
+description: Report a reproducible failure
+body:
+  - type: markdown
+    attributes:
+      value: Never include passwords, tokens, private keys, backups, public IPs, MAC addresses or personal information.
+  - type: input
+    attributes:
+      label: Router model
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: OpenWrt version and target
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Package version or commit
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Installation method (IPK, APK or manual)
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Network configuration summary including uplink, DNS, IPv6 and offloading
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Relevant sanitized logs
+    validations:
+      required: false
