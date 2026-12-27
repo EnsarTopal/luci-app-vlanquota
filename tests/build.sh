@@ -45,14 +45,26 @@ for pkg in luci-app-vlanquota luci-i18n-vlanquota-tr; do
   if [[ $format == ipk ]]; then
     tar -xzOf "$file" ./control.tar.gz | tar -xzOf - ./control > metadata
     tar -xzOf "$file" ./data.tar.gz | tar -tzv --numeric-owner >> metadata
+    grep -qx 'Architecture: all' metadata
+    if [[ $pkg == luci-app-vlanquota ]]; then
+      grep -Eq '^-rwxr-xr-x 0/0 .*usr/libexec/rpcd/vlanquota$' metadata
+      tar -xzOf "$file" ./control.tar.gz | tar -xzOf - ./postinst-pkg ./postrm >> metadata
+    fi
   else
     staging_dir/host/bin/apk adbdump "$file" > metadata
+    grep -q 'arch: noarch' metadata
+    if [[ $pkg == luci-app-vlanquota ]]; then
+      grep -q 'post-deinstall:' metadata
+      grep -q 'post-upgrade:' metadata
+    fi
   fi
   cat metadata
   grep -Fq "$pkg" metadata
   grep -Fq '0.9.0' metadata
   if [[ $pkg == luci-app-vlanquota ]]; then
-    for name in firewall4 luci-base vlanquota-engine vlanquota.js 98-vlanquota.nft; do grep -Fq "$name" metadata; done
+    for name in firewall4 luci-base vlanquota-engine vlanquota.js 98-vlanquota.nft 'fw4 check' GPL-2.0-or-later; do
+      grep -Fq "$name" metadata
+    done
   else
     grep -Fq 'vlanquota.tr.lmo' metadata
   fi

@@ -43,7 +43,19 @@ assert {k for k, _ in calls} == methods.keys()
 for k, params in calls:
     assert list(methods[k]) == re.findall(r"'(\w+)'", params)
 messages = set(re.findall(r"_\('([^']*)'\)", source))
-for path in Path("po").glob("*/*"):
+messages.add(acl["description"])
+menu = json.loads(next(Path("root/usr/share/luci/menu.d").glob("*.json")).read_text())
+messages.update(entry["title"] for entry in menu.values())
+backend = "\n".join(Path(path).read_text() for path in (rpc, "root/usr/sbin/vlanquota",
+                    "root/usr/libexec/vlanquota-engine", "root/usr/libexec/vlanquota-dns"))
+errors = set(re.findall(r'(?:\b(?:err|fail) |"error":")([a-z_]+)', backend))
+assert all(f"{code}: _(" in source for code in errors), errors
+with tempfile.TemporaryDirectory() as tmp:
+    stub = Path(tmp) / "rpc"
+    stub.write_text(Path(rpc).read_text().replace("/usr/sbin/vlanquota", "false"), newline="\n")
+    reply = subprocess.check_output([shell, stub.as_posix(), "call", "list"])
+    assert json.loads(reply) == {"ok": False, "error": "backend_error"}
+for path in (Path("po/templates/vlanquota.pot"), Path("po/tr/vlanquota.po")):
     pairs = re.findall(r'^msgid "(.+)"\nmsgstr "(.*)"', path.read_text(encoding="utf8"), re.M)
     assert set(dict(pairs)) == messages, (path, messages ^ set(dict(pairs)))
     if path.suffix == ".po":

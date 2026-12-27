@@ -306,3 +306,6 @@ msgstr "Saatin doğrulanması bekleniyor"
 
 msgid "Network Quotas"
 msgstr "Ağ kotaları"
+
+msgid "Read or manage monthly network traffic quotas"
+msgstr "Aylık ağ trafik kotalarını görüntüleme veya yönetme"

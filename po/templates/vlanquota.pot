@@ -306,3 +306,6 @@ msgstr ""
 
 msgid "Network Quotas"
 msgstr ""
+
+msgid "Read or manage monthly network traffic quotas"
+msgstr ""

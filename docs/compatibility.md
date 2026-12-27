@@ -6,7 +6,9 @@ This beta targets routed OpenWrt networks with LuCI, firewall4 and nftables. The
 | --- | --- | --- | --- |
 | 23.05.6 | opkg (IPK) | Built and inspected | NOT TESTED |
 | 24.10.8 | opkg (IPK) | Built and inspected | NOT TESTED |
-| 25.12.7 | apk (APK) | Check the SDK job for your commit | NOT TESTED |
+| 25.12.7 | apk (APK) | Built and inspected | NOT TESTED |
+
+The [first successful matrix](https://github.com/EnsarTopal/luci-app-vlanquota/actions/runs/52086328069) produced IPK packages marked `all` and APK packages marked `noarch`. The 23.05 LuCI rules omit the package release suffix on the app. The 24.10 and 25.12 rules add `-r1`.
 
 Use the [Actions log](https://github.com/EnsarTopal/luci-app-vlanquota/actions/workflows/ci.yml) corresponding to your exact source revision. Earlier development on a ZTE MF286R does not validate this package. Other patch releases in these families are unverified. A build against a legacy release does not imply upstream security support. Snapshots, firewall3/iptables builds and OpenWrt versions outside the matrix are unsupported here.
 
