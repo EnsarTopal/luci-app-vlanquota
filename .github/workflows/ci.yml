@@ -1,0 +1,20 @@
+name: CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  packages:
+    uses: ./.github/workflows/build.yml
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y busybox gettext shellcheck nftables iproute2 iputils-ping jq
+      - run: python3 tests/run.py --strict
+      - run: sudo unshare --net --mount bash tests/network.sh

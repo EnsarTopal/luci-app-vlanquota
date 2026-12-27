@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Exercise the real setup command with simulated OpenWrt lookups."""
 
 import json
@@ -5,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import shutil
 
 root = Path(__file__).parent
 shell = os.environ.get("VLANQUOTA_TEST_SHELL", "sh")
@@ -28,7 +30,7 @@ fw4() { [ "${FAIL_CHECK:-0}" = 0 ]; }
 with tempfile.TemporaryDirectory() as workspace:
     directory = Path(workspace)
     manager = directory / "vlanquota"
-    source = (root / "files/usr/sbin/vlanquota").read_text()
+    source = (root / "root/usr/sbin/vlanquota").read_text()
     manager.write_text(
         source.replace("umask 077", "umask 077\n" + mocks)
         .replace("/etc/vlanquota", f"'{directory.as_posix()}'")
@@ -53,12 +55,23 @@ with tempfile.TemporaryDirectory() as workspace:
     check("lan", "21", "missing_default_route")
     check("wan", "21", "incompatible_firewall", OFFLOAD="1")
     check("wan", "21", "firewall_error", FAIL_CHECK="1")
+    if shutil.which("flock"):
+        manager.write_text(manager.read_text().replace("flock() { :; }", ""), newline="\n")
+        children = [subprocess.Popen([shell, manager.as_posix(), "setup", "wan", str(day)],
+                                     stdout=subprocess.PIPE) for day in range(10, 21)]
+        for child in children:
+            assert json.loads(child.communicate(timeout=30)[0])["ok"] and child.returncode == 0
+        assert settings.read_text() in [f"wan {day}\n" for day in range(10, 21)]
+        check("wan", "20")
+        print("PASS concurrent settings writes with real flock")
+    else:
+        print("SKIP concurrent settings writes (flock missing)")
     (directory / "lan.bind").write_text("br-lan eth0.10\n")
     check("wan", "21", "settings_in_use")
     assert settings.read_text() == "wan 20\n"
     assert not (directory / "settings.new").exists()
 
-acl = json.loads((root / "files/usr/share/rpcd/acl.d/luci-app-vlanquota.json").read_text())
+acl = json.loads((root / "root/usr/share/rpcd/acl.d/luci-app-vlanquota.json").read_text())
 permissions = acl["luci-app-vlanquota"]
 assert "setup" in permissions["write"]["ubus"]["vlanquota"]
 assert "setup" not in permissions["read"]["ubus"]["vlanquota"]

@@ -1,0 +1,340 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+
+profile=$1; lan=$2; wan=$3; shift 3
+command=${1:-status}
+state=/etc/vlanquota/$profile.state
+run=/tmp/vlanquota/$profile
+table="inet vq_$profile"
+mkdir -p "$run"
+
+unsigned() {
+  case "$1" in ''|*[!0-9]*|0?*) return 1 ;; esac
+  [ "${#1}" -le "$2" ]
+}
+
+valid_bytes() {
+  unsigned "$1" 16 && [ "$1" -le 9007199254740991 ]
+}
+
+valid_gb() {
+  unsigned "$1" 10 && [ "$1" -ge 1 ] && [ "$1" -le 1000000000 ]
+}
+
+valid_period() {
+  case "$1" in 20[0-9][0-9]0[1-9]|20[0-9][0-9]1[0-2]) return 0 ;; esac
+  return 1
+}
+
+valid_day() {
+  unsigned "$1" 2 && [ "$1" -ge 1 ] && [ "$1" -le 31 ]
+}
+
+following_month() {
+  case "$1" in *12) printf '%04d01\n' "$((${1%??} + 1))" ;; *) printf '%06d\n' "$(($1 + 1))" ;; esac
+}
+
+renewal_date() {
+  local year month days
+  year=${1%??}
+  month=${1#????}
+  case "$month" in
+    02) days=$((28 + (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)))) ;;
+    04|06|09|11) days=30 ;;
+    *) days=31 ;;
+  esac
+  printf '%s%02d\n' "$1" "$(($2 < days ? $2 : days))"
+}
+
+digest() {
+  printf '%s\n' "$1" | sha256sum | cut -d ' ' -f 1
+}
+
+pause() {
+  nft flush set $table lease >/dev/null 2>&1 ||
+    nft delete table $table >/dev/null 2>&1
+}
+
+fail() {
+  pause || :
+  logger -t vlanquota "$profile: $1"
+  printf '{"ok":false,"error":"%s"}\n' "$1"
+  exit 1
+}
+
+uptime_seconds() {
+  cut -d. -f1 /proc/uptime
+}
+
+write_state() {
+  local payload temp
+  payload="v2 $period $gb $enabled $used $saved_at $hit"
+  if [ "$day" != 1 ] || [ "$next" != "$(following_month "$period")01" ]; then
+    payload="v3 $period $gb $enabled $used $saved_at $hit $day $next"
+  fi
+  temp=$(mktemp "$state.XXXXXX") || return 1
+  if ! printf '%s %s\n' "$payload" "$(digest "$payload")" > "$temp" ||
+     ! mv -f "$temp" "$state"; then
+    rm -f "$temp"
+    return 1
+  fi
+  sync || return 1
+  printf '%s\n' "$(uptime_seconds)" > "$run/checkpoint"
+}
+
+read_state() {
+  local version first second third extra payload signature
+  read -r version period gb enabled saved saved_at saved_hit first second third extra < "$state" &&
+    [ -z "$extra" ] && valid_period "$period" &&
+    valid_gb "$gb" && { [ "$enabled" = 0 ] || [ "$enabled" = 1 ]; } &&
+    valid_bytes "$saved" && unsigned "$saved_at" 10 &&
+    { [ "$saved_hit" = 0 ] || [ "$saved_hit" = 1 ]; } || return 1
+  payload="$version $period $gb $enabled $saved $saved_at $saved_hit"
+  case "$version" in
+    v2)
+      [ -z "$second$third" ] || return 1
+      day=1; next="$(following_month "$period")01"; signature=$first
+      ;;
+    v3)
+      day=$first; next=$second; signature=$third
+      unsigned "$next" 8 && valid_period "${next%??}" && valid_day "$day" &&
+        [ "$next" = "$(renewal_date "${next%??}" "$day")" ] &&
+        [ "${next%??}" -ge "$period" ] || return 1
+      payload="$payload $day $next"
+      ;;
+    *) return 1 ;;
+  esac
+  [ "$signature" = "$(digest "$payload")" ]
+}
+
+time_valid() {
+  local monotonic clock age
+  valid_period "$now" || return 1
+  [ -r "/tmp/vlanquota/ntp" ] || return 1
+  read -r monotonic clock < "/tmp/vlanquota/ntp" || return 1
+  unsigned "$monotonic" 10 && unsigned "$clock" 10 || return 1
+  age=$((uptime - monotonic))
+  [ "$age" -ge 0 ] && [ "$age" -le 720 ] &&
+    [ "$((epoch - clock - age))" -ge -5 ] &&
+    [ "$((epoch - clock - age))" -le 5 ]
+}
+
+read_live() {
+  local object limits
+  object=$(nft -j list counter $table forwarded 2>/dev/null) || return 1
+  used=$(printf '%s' "$object" | jsonfilter -e '@.nftables[1].counter.bytes')
+  valid_bytes "$used" && [ "$used" -ge "$saved" ] || return 1
+  object=$(nft -j list quota $table cap 2>/dev/null) || return 1
+  limits=$(printf '%s' "$object" | jsonfilter -e '@.nftables[1].quota.bytes')
+  charged=$(printf '%s' "$object" | jsonfilter -e '@.nftables[1].quota.used')
+  valid_bytes "$charged" && [ "$limits" = "$((gb * 1000000))" ] &&
+    nft list chain $table account 2>/dev/null | grep -Fq "mode-$enabled" || return 1
+  hit=0
+  if [ "$enabled" = 1 ] && [ "$charged" -ge "$limits" ]; then hit=1; fi
+  [ "$saved_hit" -le "$hit" ]
+}
+
+build_table() {
+  local limit seed rule
+  limit=$((gb * 1000000))
+  seed=$((used < limit ? used : limit))
+  [ "$hit" = 0 ] || seed=$limit
+  rule=
+  [ "$enabled" = 0 ] || rule='quota name "cap" drop'
+  {
+    if nft list table $table >/dev/null 2>&1; then
+      echo "delete table $table"
+    fi
+    cat <<EOF
+table $table {
+  set lease { type ifname; flags timeout; }
+  quota cap { over $limit bytes used $seed bytes; }
+  counter forwarded { packets 0 bytes $used; }
+  chain authorize {
+    type filter hook forward priority -5; policy accept;
+    iifname "$lan" oifname "$wan" meta mark set meta mark & 0xefffffff
+    iifname "$wan" oifname "$lan" meta mark set meta mark & 0xefffffff
+    iifname @lease oifname "$wan" meta mark set meta mark | 0x10000000
+    iifname "$wan" oifname @lease meta mark set meta mark | 0x10000000
+  }
+  chain enforce {
+    type filter hook forward priority 10; policy accept;
+    iifname "$lan" oifname "$wan" jump outbound
+    iifname "$wan" oifname "$lan" jump inbound
+  }
+  chain outbound {
+    iifname @lease goto account
+    drop
+  }
+  chain inbound {
+    oifname @lease goto account
+    drop
+  }
+  chain account {
+    $rule
+    counter name "forwarded" accept comment "mode-$enabled"
+  }
+}
+EOF
+  } | nft -f -
+}
+
+renew() {
+  nft -f - <<EOF
+flush set $table lease
+add element $table lease { "$lan" timeout 150s }
+EOF
+}
+
+record() {
+  saved_at=0
+  if time_valid; then saved_at=$epoch; fi
+  write_state || fail storage_error
+  saved=$used
+  saved_hit=$hit
+}
+
+uptime=$(uptime_seconds)
+epoch=$(date +%s)
+today=$(date +%Y%m%d)
+now=${today%??}
+case "$command" in
+  ntp)
+    case "${2:-}" in
+      step|unsync) rm -f "/tmp/vlanquota/ntp"; exit 0 ;;
+      stratum|periodic) ;;
+      *) exit 0 ;;
+    esac
+    case "${3:-}" in [1-9]|1[0-5]) ;; *) rm -f "/tmp/vlanquota/ntp"; exit 0 ;; esac
+    printf '%s %s\n' "$uptime" "$epoch" > "/tmp/vlanquota/ntp"
+    command=tick
+    ;;
+  init)
+    [ ! -e "$state" ] || exit 1
+    valid_period "$now" && valid_gb "$2" && valid_day "$3" || exit 1
+    gb=$2; day=$3; period=$now; enabled=1; used=0; saved_at=0; hit=0
+    next=$(renewal_date "$period" "$day")
+    if [ "$next" -le "$today" ]; then next=$(renewal_date "$(following_month "$period")" "$day"); fi
+    write_state
+    exit
+    ;;
+  import)
+    [ ! -e "$state" ] || exit 1
+    IFS= read -r line
+    set -f
+    set -- $line
+    [ "$#" = 8 ] || [ "$#" = 10 ] || exit 1
+    version=$1; period=$2; old_gb=$3; enabled=$4; used=$5; saved_at=$6; hit=$7
+    valid_period "$period" && unsigned "$old_gb" 7 && [ "$old_gb" -ge 1 ] &&
+      [ "$old_gb" -le 1000000 ] && valid_bytes "$used" && unsigned "$saved_at" 10 || exit 1
+    case "$enabled:$hit" in 0:0|1:0|1:1) ;; *) exit 1 ;; esac
+    payload="$version $period $old_gb $enabled $used $saved_at $hit"
+    if [ "$version" = v2 ] && [ "$#" = 8 ]; then
+      day=1; next="$(following_month "$period")01"; sum=$8
+    elif [ "$version" = v3 ] && [ "$#" = 10 ]; then
+      day=$8; next=$9; sum=${10}
+      valid_day "$day" && unsigned "$next" 8 && valid_period "${next%??}" &&
+        [ "$next" = "$(renewal_date "${next%??}" "$day")" ] || exit 1
+      payload="$payload $day $next"
+    else
+      exit 1
+    fi
+    [ "$sum" = "$(digest "$payload")" ] && [ "${next%??}" -ge "$period" ] || exit 1
+    gb=$((old_gb * 1000))
+    write_state
+    exit
+    ;;
+  set)
+    if ! valid_gb "${2:-}" || { [ "${3:-}" != 0 ] && [ "${3:-}" != 1 ]; }; then
+      printf '{"ok":false,"error":"invalid_input"}\n'
+      exit 1
+    fi
+    if [ -n "${4:-}" ] && ! valid_day "$4"; then
+      printf '{"ok":false,"error":"invalid_day"}\n'
+      exit 1
+    fi
+    ;;
+  reset)
+    [ "${2:-}" = confirm ] || { printf '{"ok":false,"error":"confirmation_required"}\n'; exit 1; }
+    ;;
+  start|stop|tick|status) ;;
+  *) exit 2 ;;
+esac
+
+read_state || fail invalid_state
+new_day=$day
+if [ "$command" = set ]; then new_day=${4:-$day}; fi
+if [ "$new_day" != "$day" ] && ! time_valid; then
+  printf '{"ok":false,"error":"unverified_time"}\n'
+  exit 1
+fi
+if [ ! -e "$run/initialized" ]; then
+  [ "$command" != status ] || { printf '{"ok":false,"error":"starting"}\n'; exit 1; }
+  used=$saved
+  hit=$saved_hit
+  build_table || fail firewall_error
+  : > "$run/initialized"
+fi
+
+read_live || fail invalid_counter
+if [ "$command" = status ]; then
+  health=active
+  if ! nft get element $table lease "{ \"$lan\" }" >/dev/null 2>&1; then
+    health=paused
+  elif [ "$enabled" = 0 ]; then
+    health=disabled
+  elif [ "$hit" = 1 ]; then
+    health=exhausted
+  fi
+  next_month=${next%??}
+  next_label="${next_month%??}-${next_month#????}-${next#??????} 00:00"
+  ntp=false
+  if time_valid 2>/dev/null; then ntp=true; fi
+  printf '{"ok":true,"mb":"%s","period":"%s","used":%s,"enabled":"%s","health":"%s","day":"%s","next":"%s","savedAt":%s,"ntp":%s}\n' \
+    "$gb" "$period" "$used" "$enabled" "$health" "$day" "$next_label" "$saved_at" "$ntp"
+  exit 0
+fi
+
+rollover=0
+if [ "$new_day" = "$day" ] && [ "$today" -ge "$next" ] && time_valid; then rollover=1; fi
+if [ "$command" = set ] || [ "$command" = reset ] || [ "$command" = stop ] || [ "$rollover" = 1 ]; then
+  pause || fail firewall_error
+  # Drain packets already between the two forward hooks before taking a snapshot.
+  sleep 1
+  read_live || fail invalid_counter
+  if [ "$command" = set ]; then
+    if [ "$2" != "$gb" ] || [ "$3" != "$enabled" ]; then
+      hit=0
+      if [ "$3" = 1 ] && [ "$used" -ge "$(($2 * 1000000))" ]; then hit=1; fi
+    fi
+    gb=$2; enabled=$3
+    if [ "$new_day" != "$day" ]; then
+      day=$new_day
+      next=$(renewal_date "$now" "$day")
+      if [ "$next" -le "$today" ] || [ "$now" -lt "$period" ]; then
+        [ "$now" -ge "$period" ] || now=$period
+        next=$(renewal_date "$(following_month "$now")" "$day")
+      fi
+    fi
+  fi
+  if [ "$rollover" = 1 ]; then
+    period=$now; used=0; hit=0
+    next=$(renewal_date "$now" "$day")
+    if [ "$next" -le "$today" ]; then next=$(renewal_date "$(following_month "$now")" "$day"); fi
+  fi
+  if [ "$command" = reset ]; then used=0; hit=0; fi
+  if [ "$used" != "$saved" ] || [ "$hit" != "$saved_hit" ] || [ "$command" = set ] ||
+     [ "$command" = reset ] || [ "$rollover" = 1 ]; then
+    record
+  fi
+  [ "$command" != stop ] || exit 0
+  build_table || fail firewall_error
+elif [ "$used" != "$saved" ] || [ "$hit" != "$saved_hit" ]; then
+  checkpoint=$(cat "$run/checkpoint" 2>/dev/null || echo 0)
+  if [ "$hit" != "$saved_hit" ] || [ "$((uptime - checkpoint))" -ge 180 ]; then record; fi
+fi
+renew || fail firewall_error
+case "$command" in set|reset) echo '{"ok":true}' ;; esac

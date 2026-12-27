@@ -1,0 +1,311 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-vlanquota 0.9.0-beta.1\n"
+"PO-Revision-Date: 2026-12-27 00:00+0300\n"
+"Last-Translator: VLAN Quota contributors\n"
+"Language-Team: English\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Active"
+msgstr ""
+
+msgid "Add network quota"
+msgstr ""
+
+msgid "Add quota"
+msgstr ""
+
+msgid "Add your first quota"
+msgstr ""
+
+msgid "Adding a quota blocks router DNS. Verify client DNS first."
+msgstr ""
+
+msgid "Allow router DNS"
+msgstr ""
+
+msgid "Apply DHCP DNS"
+msgstr ""
+
+msgid "Apply or discard pending DHCP changes first."
+msgstr ""
+
+msgid "At least one server failed to resolve openwrt.org from the router."
+msgstr ""
+
+msgid "Block router DNS on %s? Clients will need external DNS."
+msgstr ""
+
+msgid "Block router DNS"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Check DHCP settings and dnsmasq. Automatic recovery failed."
+msgstr ""
+
+msgid "Check the limit and enforcement setting."
+msgstr ""
+
+msgid "Checking DHCP settings..."
+msgstr ""
+
+msgid "Checking DNS..."
+msgstr ""
+
+msgid "Choose an uplink and enter a whole renewal day from 1 to 31."
+msgstr ""
+
+msgid "Clients on this network use external DNS."
+msgstr ""
+
+msgid "Configure DNS manually for this network."
+msgstr ""
+
+msgid "Confirm that clients can use external DNS."
+msgstr ""
+
+msgid "Confirm the counter reset."
+msgstr ""
+
+msgid "Create a routed local network in OpenWrt first."
+msgstr ""
+
+msgid "Custom IPv4"
+msgstr ""
+
+msgid "DHCP DNS changed outside VLAN Quota. Review the DHCP settings before restoring."
+msgstr ""
+
+msgid "DHCP DNS: %s"
+msgstr ""
+
+msgid "DHCP updated. Renew client leases and verify DNS before enabling the quota."
+msgstr ""
+
+msgid "Disable enforcement and save the quota before allowing router DNS."
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "DNS management"
+msgstr ""
+
+msgid "DNS provider"
+msgstr ""
+
+msgid "DNS servers"
+msgstr ""
+
+msgid "DNS update failed. The previous DHCP settings were restored."
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Enabling this quota blocks router DNS. Have clients switched to external DNS?"
+msgstr ""
+
+msgid "Enforce quota"
+msgstr ""
+
+msgid "Enter a positive whole number within the supported limit."
+msgstr ""
+
+msgid "Enter a whole day from 1 to 31."
+msgstr ""
+
+msgid "Enter one or two IPv4 addresses separated by a comma. Router addresses are excluded."
+msgstr ""
+
+msgid "External DNS could not be verified. Clients using router DNS may lose name resolution."
+msgstr ""
+
+msgid "Internet uplink"
+msgstr ""
+
+msgid "Internet uplink: %s"
+msgstr ""
+
+msgid "Last saved: %s"
+msgstr ""
+
+msgid "Manual settings"
+msgstr ""
+
+msgid "Monthly limit"
+msgstr ""
+
+msgid "Monthly renewal day"
+msgstr ""
+
+msgid "Network quotas"
+msgstr ""
+
+msgid "Network"
+msgstr ""
+
+msgid "Next reset (router time): %s"
+msgstr ""
+
+msgid "No quota"
+msgstr ""
+
+msgid "No supported network with a default route is available."
+msgstr ""
+
+msgid "Paused"
+msgstr ""
+
+msgid "Period: %s"
+msgstr ""
+
+msgid "Quota for %s"
+msgstr ""
+
+msgid "Quota reached"
+msgstr ""
+
+msgid "Quota unit"
+msgstr ""
+
+msgid "Remaining"
+msgstr ""
+
+msgid "Remove the quota DNS block on %s until enforcement resumes? Firewall zone rules still apply."
+msgstr ""
+
+msgid "Request failed: %s"
+msgstr ""
+
+msgid "Reset counter"
+msgstr ""
+
+msgid "Reset quota counter"
+msgstr ""
+
+msgid "Reset the current usage for %s?"
+msgstr ""
+
+msgid "Restore previous DNS"
+msgstr ""
+
+msgid "Restore the original DHCP DNS settings on %s? Clients using router DNS need the proxy to be allowed."
+msgstr ""
+
+msgid "Router DNS is blocked. The backup has no external DNS option or includes a router address. Keep external DNS or disable enforcement and explicitly allow router DNS before restoring."
+msgstr ""
+
+msgid "Router DNS policy updated."
+msgstr ""
+
+msgid "Save & Apply"
+msgstr ""
+
+msgid "Save renewal day"
+msgstr ""
+
+msgid "Save uplink and continue"
+msgstr ""
+
+msgid "Set DHCP option 6 to %s on %s and reload dnsmasq?"
+msgstr ""
+
+msgid "Set up quotas"
+msgstr ""
+
+msgid "Shares %s"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Test DNS"
+msgstr ""
+
+msgid "The firewall could not apply the quota rules."
+msgstr ""
+
+msgid "The live traffic counter is unavailable or inconsistent."
+msgstr ""
+
+msgid "The network must use a stable routed device."
+msgstr ""
+
+msgid "The old quota file is invalid."
+msgstr ""
+
+msgid "The profile is invalid or already exists."
+msgstr ""
+
+msgid "The quota command returned no data. Check the system log."
+msgstr ""
+
+msgid "The quota profile could not be found."
+msgstr ""
+
+msgid "The quota service could not start."
+msgstr ""
+
+msgid "The router could not save the counter."
+msgstr ""
+
+msgid "The router did not return a result."
+msgstr ""
+
+msgid "The router needs timeout and nslookup for this test."
+msgstr ""
+
+msgid "The router resolved openwrt.org using the selected servers."
+msgstr ""
+
+msgid "The saved counter is missing or invalid."
+msgstr ""
+
+msgid "The selected network has no default route. Check its Internet connection."
+msgstr ""
+
+msgid "The uplink is already in use by quota profiles."
+msgstr ""
+
+msgid "This device already has a quota."
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "Unlimited"
+msgstr ""
+
+msgid "Unsupported operation."
+msgstr ""
+
+msgid "Usage for %s"
+msgstr ""
+
+msgid "Used / Limit"
+msgstr ""
+
+msgid "VLAN Quota requires firewall4 includes and disabled flow offloading."
+msgstr ""
+
+msgid "Wait for the router to synchronize its clock."
+msgstr ""
+
+msgid "Waiting for the quota service."
+msgstr ""
+
+msgid "Waiting for verified time"
+msgstr ""
+
+msgid "Network Quotas"
+msgstr ""
+
+msgid "Read or manage monthly network traffic quotas"
+msgstr ""

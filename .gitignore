@@ -1,0 +1,12 @@
+.sdk/
+dist/
+__pycache__/
+*.pyc
+*.ipk
+*.apk
+*.lmo
+*.tar.gz
+*.state
+*.option6
+*.key
+.env

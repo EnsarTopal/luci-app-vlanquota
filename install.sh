@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
 set -eu
 cd "$(dirname "$0")"
 umask 077
@@ -12,12 +13,15 @@ done
 [ -r /usr/share/libubox/jshn.sh ] && [ -x /etc/init.d/rpcd ] || die 'OpenWrt RPC dependencies are missing.'
 [ "$(uci -q get 'firewall.@defaults[0].auto_includes' || echo 1)" = 1 ] ||
   die 'Enable firewall4 automatic includes before installing.'
-[ -d files ] || die 'Unpack the complete archive before installing.'
+[ -d root ] || die 'Unpack the complete archive before installing.'
+mkdir -p /var/lock
+exec 8>/var/lock/vlanquota-install.lock
+flock -n 8 || die 'Another VLAN Quota installation is running.'
 fw4 check
 
-paths=$(find files -type f | sort)
+paths=$(find root -type f | sort)
 for source in $paths; do
-  target=${source#files}
+  target=${source#root}
   if [ -e "$target" ] || [ -L "$target" ]; then
     [ -f "$target" ] && [ ! -L "$target" ] || die "Invalid installed path: $target"
     [ "$#" -eq 1 ] || cmp -s "$source" "$target" ||
@@ -34,13 +38,13 @@ rollback() {
   [ -z "$stage" ] || rm -f "$stage"
   for target in $created; do rm -f "$target"; done
   for target in $updated; do cp -p "$backup$target" "$target" || printf 'Restore failed: %s\n' "$target" >&2; done
-  [ -z "$rpc_restarted" ] || /etc/init.d/rpcd restart || :
+  [ -z "$rpc_restarted" ] || /etc/init.d/rpcd restart 8>&- || :
 }
 trap rollback EXIT
 trap 'exit 1' HUP INT TERM
 mkdir -p /etc/vlanquota
 for source in $paths; do
-  target=${source#files}
+  target=${source#root}
   mkdir -p "${target%/*}"
   if [ -f "$target" ]; then
     cmp -s "$source" "$target" && continue
@@ -67,10 +71,10 @@ done
 fw4 check
 if [ -n "$created$updated" ]; then
   rpc_restarted=1
-  /etc/init.d/rpcd restart
+  /etc/init.d/rpcd restart 8>&-
 fi
 if [ "${fresh_service:-0}" = 1 ]; then
-  /etc/init.d/vlanquota start
+  /etc/init.d/vlanquota start 8>&-
   /etc/init.d/vlanquota enable
 fi
 trap - EXIT HUP INT TERM

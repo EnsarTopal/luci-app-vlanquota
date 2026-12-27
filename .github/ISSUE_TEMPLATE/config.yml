@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private security reports
+    url: https://github.com/EnsarTopal/luci-app-vlanquota/blob/main/SECURITY.md
+    about: Read the disclosure policy before sharing sensitive details.
