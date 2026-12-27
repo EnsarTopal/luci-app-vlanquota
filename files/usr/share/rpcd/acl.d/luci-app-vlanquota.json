@@ -5,7 +5,8 @@
       "ubus": {
         "vlanquota": [
           "list",
-          "status"
+          "status",
+          "dns"
         ]
       }
     },
@@ -16,7 +17,8 @@
           "set",
           "reset",
           "schedule",
-          "setup"
+          "setup",
+          "dnsChange"
         ]
       }
     }

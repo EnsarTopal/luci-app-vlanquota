@@ -4,6 +4,8 @@
 'require ui';
 
 const request = {
+	dns: rpc.declare({ object: 'vlanquota', method: 'dns', params: [ 'network' ], reject: true }),
+	dnsChange: rpc.declare({ object: 'vlanquota', method: 'dnsChange', params: [ 'network', 'operation', 'servers' ], reject: true }),
 	list: rpc.declare({ object: 'vlanquota', method: 'list', reject: true }),
 	status: rpc.declare({ object: 'vlanquota', method: 'status', params: [ 'network' ], reject: true }),
 	add: rpc.declare({ object: 'vlanquota', method: 'add', params: [ 'network', 'value', 'unit' ], reject: true }),
@@ -25,6 +27,15 @@ function errorText(code) {
 		invalid_settings: _('Choose an uplink and enter a whole renewal day from 1 to 31.'),
 		settings_in_use: _('The uplink is already in use by quota profiles.'),
 		missing_default_route: _('The selected network has no default route. Check its Internet connection.'),
+		invalid_dns: _('Enter one or two IPv4 addresses separated by a comma. Router addresses are excluded.'),
+		dns_enforced: _('Disable enforcement and save the quota before allowing router DNS.'),
+		dns_manual: _('Configure DNS manually for this network.'),
+		dns_tools: _('The router needs timeout and nslookup for this test.'),
+		dns_failed: _('At least one server failed to resolve openwrt.org from the router.'),
+		dns_changed: _('DHCP DNS changed outside VLAN Quota. Review the DHCP settings before restoring.'),
+		dns_pending: _('Apply or discard pending DHCP changes first.'),
+		dns_reload: _('DNS update failed. The previous DHCP settings were restored.'),
+		dns_recovery: _('Check DHCP settings and dnsmasq. Automatic recovery failed.'),
 		dns_required: _('Confirm that clients can use external DNS.'),
 		invalid_limit: _('Enter a positive whole number within the supported limit.'),
 		invalid_device: _('The network must use a stable routed device.'),
@@ -52,7 +63,9 @@ function action(title, fn, success = () => window.location.reload()) {
 		'class': 'btn cbi-button cbi-button-action',
 		'click': ui.createHandlerFn(this, async function() {
 			try {
-				requireSuccess(await fn());
+				const result = await fn();
+				if (result === false) return;
+				requireSuccess(result);
 				success();
 			} catch (error) {
 				ui.addNotification(null, E('p', {}, [ _('Request failed: %s').format(error.message) ]));
@@ -73,6 +86,85 @@ function button(title, click, style = '') {
 	return E('button', { type: 'button', class: 'btn cbi-button ' + style, click }, [ title ]);
 }
 
+function dnsPanel(network, state, invalidate) {
+	const panel = E('div', { style: 'overflow-wrap:anywhere' });
+	const message = E('p', { role: 'status' });
+	const choices = [
+		[ '', _('Manual settings') ],
+		[ '1.1.1.1,1.0.0.1', 'Cloudflare' ],
+		[ '8.8.8.8,8.8.4.4', 'Google' ],
+		[ '9.9.9.9,149.112.112.112', 'Quad9' ],
+		[ 'custom', _('Custom IPv4') ]
+	];
+	const provider = E('select', { 'aria-label': _('DNS provider'), style: 'max-width:100%' },
+		choices.map(([ value, name ]) => E('option', { value }, [ name ])));
+	const custom = E('input', { type: 'text', placeholder: '1.1.1.1,9.9.9.9', maxlength: 31,
+		'aria-label': _('DNS servers'), style: 'max-width:100%' });
+	const controls = E('div', {});
+	const servers = () => provider.value === 'custom' ? custom.value.trim() : provider.value;
+
+	async function load(note = '') {
+		panel.replaceChildren(E('h4', {}, [ _('DNS management') ]), message);
+		message.textContent = _('Checking DHCP settings...');
+		try {
+			const info = requireSuccess(await request.dns(network));
+			const summary = info.servers ? _('DHCP DNS: %s').format(info.servers) :
+				_('External DNS could not be verified. Clients using router DNS may lose name resolution.');
+			panel.append(E('p', {}, [ summary ]));
+			if (info.available) {
+				panel.append(provider, controls);
+				provider.value = '';
+				controls.replaceChildren();
+				provider.onchange = () => {
+					controls.replaceChildren();
+					if (!provider.value) return;
+					controls.append(E('p', {}, [ provider.value === 'custom' ? custom : provider.value ]),
+						button(_('Test DNS'), () => change('test')), ' ',
+						button(_('Apply DHCP DNS'), () => change('apply'), 'cbi-button-action'));
+				};
+				if (info.saved)
+					panel.append(button(_('Restore previous DNS'), () => change('restore')));
+			} else {
+				panel.append(E('p', {}, [ errorText('dns_manual') ]));
+			}
+			if (state && state.enabled === '0')
+				panel.append(button(info.blocked ? _('Allow router DNS') : _('Block router DNS'),
+					() => change(info.blocked ? 'allow' : 'block')));
+			panel.append(message);
+			message.textContent = note;
+		} catch (error) {
+			message.textContent = error.message;
+		}
+	}
+
+	async function change(operation) {
+		const values = [ 'apply', 'test' ].includes(operation) ? servers() : '';
+		const confirmations = {
+			apply: _('Set DHCP option 6 to %s on %s and reload dnsmasq?').format(values, network),
+			restore: _('Restore the original DHCP DNS settings on %s? Clients using router DNS need the proxy to be allowed.').format(network),
+			allow: _('Remove the quota DNS block on %s until enforcement resumes? Firewall zone rules still apply.').format(network),
+			block: _('Block router DNS on %s? Clients will need external DNS.').format(network)
+		};
+		if (operation !== 'test' && !window.confirm(confirmations[operation])) return;
+		if (invalidate && operation !== 'test') invalidate();
+		panel.inert = true;
+		message.textContent = _('Checking DNS...');
+		try {
+			requireSuccess(await request.dnsChange(network, operation, values));
+			if (operation === 'test')
+				message.textContent = _('The router resolved openwrt.org using the selected servers.');
+			else
+				await load((operation === 'apply' || operation === 'restore') ? _('DHCP updated. Renew client leases and verify DNS before enabling the quota.') : _('Router DNS policy updated.'));
+		} catch (error) {
+			message.textContent = error.message;
+		} finally {
+			panel.inert = false;
+		}
+	}
+	load();
+	return panel;
+}
+
 function editQuota(network, state) {
 	const enabled = E('input', { type: 'checkbox' });
 	enabled.checked = state.enabled === '1';
@@ -85,6 +177,7 @@ function editQuota(network, state) {
 		state.ntp ? '' : E('p', {}, [ _('Waiting for verified time') ]),
 		E('p', {}, [ E('label', { for: 'limit-' + network }, [ _('Monthly limit') ]), ' ', fields.amountInput, ' ', fields.unitInput ]),
 		E('p', {}, [ E('label', {}, [ enabled, ' ', _('Enforce quota') ]) ]),
+		dnsPanel(network, state),
 		E('div', { class: 'right' }, [
 			button(_('Cancel'), () => ui.hideModal()), ' ',
 			button(_('Reset counter'), () => {
@@ -94,7 +187,12 @@ function editQuota(network, state) {
 					' ', action(_('Reset counter'), () => request.reset(network, 'confirm'))
 				]);
 			}, 'cbi-button-remove'), ' ',
-			action(_('Save & Apply'), () => request.set(network, fields.amountInput.value, fields.unitInput.value, enabled.checked ? '1' : '0'))
+			action(_('Save & Apply'), () => {
+				if (state.enabled === '0' && enabled.checked &&
+					!window.confirm(_('Enabling this quota blocks router DNS. Have clients switched to external DNS?')))
+					return false;
+				return request.set(network, fields.amountInput.value, fields.unitInput.value, enabled.checked ? '1' : '0');
+			})
 		])
 	]);
 }
@@ -109,10 +207,17 @@ function addFields(config, names) {
 	const network = selectNetwork('quota-network', names, config.devices);
 	const fields = limitFields('new-quota-limit');
 	const dns = E('input', { type: 'checkbox' });
+	const resetDns = () => { dns.checked = false; };
+	const settings = E('div', {}, [ dnsPanel(network.value, null, resetDns) ]);
+	network.onchange = () => {
+		dns.checked = false;
+		settings.replaceChildren(dnsPanel(network.value, null, resetDns));
+	};
 	return [
 		E('p', {}, [ E('label', { for: 'quota-network' }, [ _('Network') ]), ' ', network ]),
 		E('p', {}, [ E('label', { for: 'new-quota-limit' }, [ _('Monthly limit') ]), ' ', fields.amountInput, ' ', fields.unitInput ]),
-		E('p', {}, [ _('Set external DNS on clients or through DHCP. This quota blocks the router’s DNS proxy for this network.') ]),
+		settings,
+		E('p', {}, [ _('Adding a quota blocks router DNS. Verify client DNS first.') ]),
 		E('p', {}, [ E('label', {}, [ dns, ' ', _('Clients on this network use external DNS.') ]) ]),
 		action(_('Add quota'), () => {
 			if (!dns.checked)

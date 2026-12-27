@@ -62,4 +62,7 @@ acl = json.loads((root / "files/usr/share/rpcd/acl.d/luci-app-vlanquota.json").r
 permissions = acl["luci-app-vlanquota"]
 assert "setup" in permissions["write"]["ubus"]["vlanquota"]
 assert "setup" not in permissions["read"]["ubus"]["vlanquota"]
+assert "dns" in permissions["read"]["ubus"]["vlanquota"]
+assert "dnsChange" in permissions["write"]["ubus"]["vlanquota"]
+assert "dnsChange" not in permissions["read"]["ubus"]["vlanquota"]
 print("PASS: setup validation, preserved settings, and write-only setup RPC")

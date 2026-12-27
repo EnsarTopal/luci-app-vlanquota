@@ -6,7 +6,7 @@ umask 077
 die() { printf '%s\n' "$*" >&2; exit 1; }
 [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = --upgrade ]; } || die 'Usage: sh install.sh [--upgrade]'
 [ "$(id -u)" -eq 0 ] || die 'Run as root on OpenWrt.'
-for cmd in fw4 nft flock uci ubus jsonfilter sha256sum; do
+for cmd in fw4 nft ip flock uci ubus jsonfilter sha256sum; do
   command -v "$cmd" >/dev/null || die "Missing command: $cmd"
 done
 [ -r /usr/share/libubox/jshn.sh ] && [ -x /etc/init.d/rpcd ] || die 'OpenWrt RPC dependencies are missing.'
@@ -52,6 +52,7 @@ for source in $paths; do
     cp -p "$target" "$backup$target"
     updated="$updated $target"
   else
+    [ "$target" != /etc/init.d/vlanquota ] || fresh_service=1
     created="$created $target"
   fi
   stage=$(mktemp "$target.vlanquota.XXXXXX")
@@ -68,7 +69,7 @@ if [ -n "$created$updated" ]; then
   rpc_restarted=1
   /etc/init.d/rpcd restart
 fi
-if [ -n "$created" ]; then
+if [ "${fresh_service:-0}" = 1 ]; then
   /etc/init.d/vlanquota start
   /etc/init.d/vlanquota enable
 fi

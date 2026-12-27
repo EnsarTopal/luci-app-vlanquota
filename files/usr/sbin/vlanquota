@@ -127,6 +127,15 @@ case "$action" in
     done
     json_close_array; json_dump
     ;;
+  dns)
+    [ "$#" -eq 3 ] && name_ok "$1" && [ "$1" != "$uplink" ] || err invalid_profile
+    id=$1
+    nic=$(device "$id") || err invalid_device
+    wan=$(device "$uplink") || err invalid_device
+    [ "$nic" != "$wan" ] && ! has_default_route "$nic" || err invalid_device
+    . /usr/libexec/vlanquota-dns
+    manage_dns "$2" "$3"
+    ;;
   configure|setup)
     [ "$#" -eq 2 ] && name_ok "$1" && day_ok "$2" || err invalid_settings
     nic=$(device "$1") || err invalid_device
@@ -162,6 +171,10 @@ case "$action" in
     fi
     if [ "$action" = set ]; then
       [ "$#" -eq 3 ] && limit "$1" "$2" || err invalid_limit
+      if [ "$3" = 1 ] && [ ! -f "$dir/$id.dns" ]; then
+        . /usr/libexec/vlanquota-dns
+        dns_policy block
+      fi
       engine set "$mb" "$3" "$day"
     else
       engine "$action" "$@"

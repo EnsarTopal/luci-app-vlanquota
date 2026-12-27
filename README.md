@@ -69,10 +69,23 @@ Open **Network → Firewall → Network Quotas** in LuCI.
 
 For example, select `guest` to cover everyone connected to a guest SSID routed through that network. The device name in parentheses helps identify the correct interface. To manage more networks, choose **Add network quota** on the dashboard.
 
+### DNS management
+
+Open **DNS management** while adding a quota or choose **Edit** on an existing profile. The panel reads DHCPv4 option 6 for the selected network. **Manual settings** leaves DNS under your control.
+
+1. Choose Cloudflare, Google, Quad9 or **Custom IPv4**. For a custom resolver, enter one or two IPv4 addresses separated by a comma.
+2. Choose **Test DNS** to resolve *openwrt.org* through each selected resolver from the router. This optional test requires `timeout` and `nslookup` on the router.
+3. Choose **Apply DHCP DNS** and confirm the network and addresses. This saves the original DNS option under `/etc/vlanquota`, commits the DHCP change and reloads dnsmasq immediately, independently of quota edits.
+4. Reconnect a client or renew its DHCP lease. Check the assigned DNS addresses and open a website from that network before enabling enforcement. Client firewall policy and IPv6 DNS advertisements can differ from the router's settings.
+
+**Restore previous DNS** reinstates the original option or removes the override if none existed. The app checks for pending DHCP changes and refuses to overwrite DNS edited outside VLAN Quota. Use manual configuration for external DHCP servers, multiple matching pools or forced DHCP options.
+
+If clients need the router's DNS proxy again, disable **Enforce quota**, save, reopen **Edit** and choose **Allow router DNS**. Existing zone rules still apply. Re-enabling enforcement reinstates the DNS block, so switch clients to external DNS first.
+
 ### Manage usage
 
 - **Edit → Save & Apply** changes a limit while keeping the current usage. Raising an exhausted limit above current usage restores the allowance.
-- **Enforce quota** controls blocking. When you turn it off, accounting and the DNS rule remain active.
+- **Enforce quota** controls blocking. When you turn it off, accounting continues and the DNS block stays in place by default.
 - **Reset counter** clears usage for the selected network after confirmation. The edit window also shows the current period, next reset and last successful save.
 - **Save renewal day** applies one billing day to all profiles. Renewal runs on the first service cycle after local midnight with verified NTP time. Days 29–31 fall on the last day of shorter months.
 
@@ -125,8 +138,9 @@ Run the local checks from the repository root with Python 3.10+ and a POSIX shel
 ```sh
 python3 check-state.py
 python3 check-setup.py
+sh check-dns.sh
 ```
 
-The checks cover legacy counter imports, date handling, setup validation and RPC permissions. The current wizard and dashboard have also been exercised in Chromium with simulated RPC responses. Live testing of this revision is pending for installation, upload and download accounting, established TCP cutoff, profile isolation, firewall reload, reboot, NTP renewal and a second router using DSA.
+The checks cover legacy counter imports, date handling, setup validation, RPC permissions and simulated DHCP and firewall recovery. The current wizard and dashboard have also been exercised in Chromium with simulated RPC responses. Live testing of this revision is pending for installation, upload and download accounting, established TCP cutoff, profile isolation, firewall reload, reboot, NTP renewal and a second router using DSA.
 
 Start with the [LuCI view](files/www/luci-static/resources/view/firewall/vlanquota.js), [RPC handler](files/usr/libexec/rpcd/vlanquota), [profile manager](files/usr/sbin/vlanquota) or [accounting engine](files/usr/libexec/vlanquota-engine).
