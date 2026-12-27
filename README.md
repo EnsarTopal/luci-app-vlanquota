@@ -1,5 +1,12 @@
 # VLAN Quota for OpenWrt
 
+[![CI](https://github.com/EnsarTopal/luci-app-vlanquota/actions/workflows/ci.yml/badge.svg)](https://github.com/EnsarTopal/luci-app-vlanquota/actions/workflows/ci.yml)
+[![License GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/EnsarTopal/luci-app-vlanquota?include_prereleases)](https://github.com/EnsarTopal/luci-app-vlanquota/releases)
+[![OpenWrt SDK targets](https://img.shields.io/badge/OpenWrt_SDK_targets-23.05_%7C_24.10_%7C_25.12-1683a6)](docs/compatibility.md)
+
+[Türkçe](README.tr.md) · **0.9.0-beta.1 under review** · [Hardware verification pending](docs/testing.md)
+
 Give each routed network a monthly Internet allowance in LuCI. Every device on the network shares one counter for uploads and downloads. When a network reaches its limit, VLAN Quota blocks its traffic through the selected uplink. Other networks keep their own allowances.
 
 [Requirements](#requirements) · [Install](#install) · [First quota](#create-your-first-quota) · [Upgrade](#upgrade) · [Troubleshooting](#troubleshooting)
@@ -33,6 +40,8 @@ This preview targets **OpenWrt with LuCI, firewall4 and nftables**. The original
 The counter covers forwarded traffic between the profiled device and the selected uplink. Local traffic stays outside that counter. Multi-WAN, dynamic PPPoE devices, VPN exits, router-hosted proxies and IPv6 paths on a different device can leave traffic unmetered. Review those paths before relying on a limit.
 
 ## Install
+
+For native IPK and APK packages see [installation and checksum verification](docs/installation.md). Install the optional Turkish catalog for LuCI automatic language selection. No beta release is published yet. The steps below use the manual installer from main. To test a proposed change, use the corresponding reviewed commit archive and its extracted directory name.
 
 1. [Download the main branch archive](https://github.com/EnsarTopal/luci-app-vlanquota/archive/refs/heads/main.tar.gz) on your computer. Save it as `vlanquota.tar.gz`.
 2. Back up the router and copy the backup to your computer. Run these commands **on your computer**, replacing `192.168.1.1` with your router address.
@@ -78,7 +87,7 @@ Open **DNS management** while adding a quota or choose **Edit** on an existing p
 3. Choose **Apply DHCP DNS** and confirm the network and addresses. This saves the original DNS option under `/etc/vlanquota`, commits the DHCP change and reloads dnsmasq immediately, independently of quota edits.
 4. Reconnect a client or renew its DHCP lease. Check the assigned DNS addresses and open a website from that network before enabling enforcement. Client firewall policy and IPv6 DNS advertisements can differ from the router's settings.
 
-**Restore previous DNS** reinstates the original option or removes the override if none existed. The app checks for pending DHCP changes and refuses to overwrite DNS edited outside VLAN Quota. Use manual configuration for external DHCP servers, multiple matching pools or forced DHCP options.
+**Restore previous DNS** checks the original option against the active DNS block. Missing option 6 normally sends clients to the router. That restore and any restore containing a router address are refused while blocked. Pending changes and external edits also stop restoration. Use manual configuration for external DHCP servers, multiple matching pools or forced DHCP options.
 
 If clients need the router's DNS proxy again, disable **Enforce quota**, save, reopen **Edit** and choose **Allow router DNS**. Existing zone rules still apply. Re-enabling enforcement reinstates the DNS block, so switch clients to external DNS first.
 
@@ -133,14 +142,13 @@ Run these checks over SSH. Replace `guest` with the logical name shown in your d
 
 ## Development and verification
 
-Run the local checks from the repository root with Python 3.10+ and a POSIX shell. On Windows, set `VLANQUOTA_TEST_SHELL` to your Bash executable.
+Run `python3 tests/run.py` on a development computer. Check the [test matrix and hardware checklist](docs/testing.md) for the scope of each result. A successful SDK build does not establish hardware compatibility.
 
-```sh
-python3 check-state.py
-python3 check-setup.py
-sh check-dns.sh
-```
+- [Installation](docs/installation.md) | [Configuration and CLI](docs/configuration.md) | [Troubleshooting](docs/troubleshooting.md)
+- [Architecture](docs/architecture.md) | [Upgrading](docs/upgrading.md) | [Uninstallation](docs/uninstallation.md)
+- [Compatibility](docs/compatibility.md) | [Release process](docs/releasing.md) | [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md) | [Security](SECURITY.md) | [Support](SUPPORT.md)
 
-The checks cover legacy counter imports, date handling, setup validation, RPC permissions and simulated DHCP and firewall recovery. The current wizard and dashboard have also been exercised in Chromium with simulated RPC responses. Live testing of this revision is pending for installation, upload and download accounting, established TCP cutoff, profile isolation, firewall reload, reboot, NTP renewal and a second router using DSA.
+## License
 
-Start with the [LuCI view](files/www/luci-static/resources/view/firewall/vlanquota.js), [RPC handler](files/usr/libexec/rpcd/vlanquota), [profile manager](files/usr/sbin/vlanquota) or [accounting engine](files/usr/libexec/vlanquota-engine).
+[GPL-2.0-or-later](LICENSE). The source tree does not bundle OpenWrt, LuCI or nftables. These projects retain their respective licenses. Existing screenshots illustrate the LuCI Bootstrap theme with simulated data.
